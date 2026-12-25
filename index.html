@@ -701,7 +701,7 @@ function initCloud(){
     try {
       if (!firebase.apps.length) firebase.initializeApp(FB_CONFIG);
       fs = firebase.firestore(); fbState = "ready";
-      firebase.auth().onAuthStateChanged(function(u){ stopSync(); stopAccounts(); user = u; if (u) enter(u); refresh(); });
+      firebase.auth().onAuthStateChanged(function(u){ stopSync(); stopAccounts(); user = u; if (u) enter(u); else { flag(OKKEY, null); flag(LOCKKEY, "1"); } refresh(); });
     } catch(e){ fbState = "off"; toast("مشكلة في الاتصال: " + e.message); }
   };
   if (window.firebase && window.firebase.firestore) return start();
@@ -887,9 +887,14 @@ function startSync(){
       if (!subs[id]) watchItems(id);
       subs[id].meta = data.meta;
     });
-    db.trips.forEach(function(t){
-      if (t.cloud && t.uid === user.uid && !seen[t.id]){ t.cloud = false; delete t.code; drop(t.id); delete nt[t.id]; saveNotes(); toast("الرحلة «" + t.name + "» بقت على الموبايل ده بس"); added = true; }
+    db.trips = db.trips.filter(function(t){
+      if (!(t.cloud && t.uid === user.uid && !seen[t.id])) return true;
+      drop(t.id); delete nt[t.id]; saveNotes(); added = true;
+      // صاحب الرحلة بتفضل عنده نسخة، وأي مشرف تاني اتشال منها بتتمسح من عنده
+      if (t.owner === user.uid){ t.cloud = false; delete t.code; toast("الرحلة «" + t.name + "» بقت على الموبايل ده بس"); return true; }
+      toast("مبقتش في رحلة «" + t.name + "»"); return false;
     });
+    if (!byId(db.current)) db.current = db.trips.length ? db.trips[0].id : null;
     persist(); if (added) refresh(); scheduleSync();
   }, syncError);
 }
@@ -1124,7 +1129,32 @@ function watchName(u){
     else if (!name && db.supervisor) saveName(u, db.supervisor);
   }, function(){}));
 }
+// الموبايل ميعرضش أي بيانات تخص حساب تاني
+function isolate(uid){
+  if (db.account && db.account !== uid){ delete db.supervisor; delete db.company; delete db.history; }
+  db.account = uid;
+  db.trips = db.trips.filter(function(t){
+    if (!t.uid){ t.uid = uid; return true; }
+    var removed = !t.cloud && t.owner && t.owner !== t.uid;
+    if (t.uid === uid) return !removed;
+    // رحلة حساب تاني: بتتركن باسمه عشان ترجعله لما يدخل
+    if (!removed){
+      try {
+        var x = JSON.parse(localStorage.getItem(stashKey(t.uid)) || '{"db":{"trips":[]},"sh":{},"nt":{}}');
+        if (!x.db.trips.some(function(y){ return y.id === t.id; })) x.db.trips.push(t);
+        if (sh[t.id]) x.sh[t.id] = sh[t.id];
+        if (nt[t.id]) x.nt[t.id] = nt[t.id];
+        localStorage.setItem(stashKey(t.uid), JSON.stringify(x));
+      } catch(e){}
+    }
+    delete sh[t.id]; delete nt[t.id];
+    return false;
+  });
+  if (!byId(db.current)) db.current = db.trips.length ? db.trips[0].id : null;
+  persist(); saveShadow(); saveNotes();
+}
 function enter(u){
+  isolate(u.uid);
   var checked = false, started = false;
   function alive(){ return user && user.uid === u.uid; }
   function allow(){
@@ -1435,7 +1465,7 @@ var actions = {
     var d = num(val("d")), m = num(val("m")), y = num(val("y"));
     if (d < 1 || d > 31 || m < 1 || m > 12 || y < 1000) return toast("راجع التاريخ");
     var t = db.trips.filter(function(x){ return x.id === id; })[0], before = t ? stable(metaOf(t)) : "";
-    if (!t){ t = {id:uid(), pilgrims:[], checks:{}, stages:defaultStages(), rooms:{makkah:[],madinah:[]}}; db.trips.push(t); }
+    if (!t){ t = {id:uid(), uid:user ? user.uid : db.account, pilgrims:[], checks:{}, stages:defaultStages(), rooms:{makkah:[],madinah:[]}}; db.trips.push(t); }
     t.name = val("name"); t.d = d; t.m = m; t.y = y;
     ["go","ret","hm","hd"].forEach(function(k){ t[k] = val(k); });
     db.hijriOffset = +val("hoff"); remember(t);
