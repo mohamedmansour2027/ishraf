@@ -1698,6 +1698,12 @@ function checkUpdate(){
 document.addEventListener("visibilitychange", checkUpdate);
 setInterval(checkUpdate, 15 * 60000);
 setTimeout(checkUpdate, 5000);
+// رسالة بتظهر مرة واحدة بعد كل تحديث مهم (غيّر الرقم والنص)
+var NEWS = {id:"1", text:"وصلك تحديث جديد للتطبيق ✅"};
+if (flag("ishraf_news_v1") !== NEWS.id){
+  modal('<b class="center">🔔 ' + esc(NEWS.text) + '</b><button class="btn" data-a="newsOk">تمام</button>');
+}
+actions.newsOk = function(){ flag("ishraf_news_v1", NEWS.id); closeModal(); };
 </script>
 </body>
 </html>
