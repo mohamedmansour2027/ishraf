@@ -1682,6 +1682,22 @@ render();
 initCloud();
 // على الأيفون (رابط https) بنحفظ التطبيق عشان يفتح من غير نت
 if (location.protocol === "https:" && navigator.serviceWorker) navigator.serviceWorker.register("sw.js")["catch"](function(){});
+// ===== التحديثات: لو اترفعت نسخة أحدث على GitHub والتطبيق مفتوح، بنعرض زرار تحديث =====
+function checkUpdate(){
+  if (location.protocol !== "https:" || document.hidden || document.getElementById("update")) return;
+  fetch(location.pathname + "?check=" + Date.now(), {method:"HEAD", cache:"no-store"}).then(function(r){
+    var fresh = Date.parse(r.headers.get("last-modified")), mine = Date.parse(document.lastModified);
+    if (!r.ok || !(fresh - mine > 5000) || document.getElementById("update")) return;
+    var b = document.createElement("button");
+    b.id = "update"; b.className = "btn gold"; b.textContent = "🔄 فيه تحديث جديد · دوس للتحديث";
+    b.style.cssText = "position:fixed;left:12px;right:12px;width:auto;bottom:calc(76px + env(safe-area-inset-bottom));z-index:4;box-shadow:0 8px 22px rgba(0,0,0,.25)";
+    b.onclick = function(){ location.reload(); };
+    document.body.appendChild(b);
+  })["catch"](function(){});
+}
+document.addEventListener("visibilitychange", checkUpdate);
+setInterval(checkUpdate, 15 * 60000);
+setTimeout(checkUpdate, 5000);
 </script>
 </body>
 </html>
