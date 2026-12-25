@@ -24,7 +24,10 @@ self.addEventListener("fetch", function(e){
   var url = e.request.url;
   var ours = url.indexOf(self.location.origin) === 0;
   if (e.request.method !== "GET" || (!ours && url.indexOf(FB) !== 0)) return;
-  var page = e.request.mode === "navigate";
+  // صفحة التطبيق بس؛ أي رابط تاني (زي ملف APK) ميتحفظش مكانها
+  var path = url.split(/[?#]/)[0], root = self.registration.scope;
+  var page = e.request.mode === "navigate" && (path === root || path === root + "index.html");
+  if (path.slice(-4) === ".apk") return;
   var saved = function(){ return caches.match(e.request, {ignoreSearch:true}).then(function(r){ return r || (page ? caches.match("index.html") : null); }); };
   // no-cache: نسأل السيرفر كل مرة عشان التحديث يوصل على طول
   var net = fetch(e.request, ours ? {cache:"no-cache"} : undefined).then(function(r){
