@@ -795,8 +795,8 @@ function syncTrip(id){
   capture(t, st);
   upload(id, t, st, box);
   if (box.items){
-    var mine = db.supervisor || String(user.email || "مشرف").split("@")[0];
-    if ((!box.users[user.uid] || box.users[user.uid].name !== mine) && box.sentName !== mine){
+    var mine = db.supervisor;
+    if (mine && (!box.users[user.uid] || box.users[user.uid].name !== mine) && box.sentName !== mine){
       box.sentName = mine;
       tripRef(id).collection("items").doc("u_" + user.uid).set({v:{name:mine}})["catch"](syncError);
     }
@@ -907,7 +907,7 @@ function noteBox(id){ return nt[id] || (nt[id] = {q:{}, seen:{}, list:[], init:f
 function note(text, id){
   var t = id ? byId(id) : trip();
   if (!id && (!t || !t.cloud)) return;
-  noteBox(id || t.id).q["n_" + uid()] = {by:user ? user.uid : t.uid, who:db.supervisor || (user && user.email) || "مشرف", text:text, at:Date.now()};
+  noteBox(id || t.id).q["n_" + uid()] = {by:user ? user.uid : t.uid, who:db.supervisor || "مشرف", text:text, at:Date.now()};
   saveNotes(); scheduleSync();
 }
 function sendNotes(id){
@@ -925,14 +925,19 @@ function gotNotes(id, all){
   // الرحلة بتحتفظ بآخر 150 إشعار بس
   var mine = byId(id);
   if (mine && mine.owner === user.uid) ids.slice(150).forEach(function(k){ tripRef(id).collection("items").doc(k)["delete"]()["catch"](function(){}); });
-  var others = ids.slice(0, 150).filter(function(k){ return all[k].by !== user.uid; });
+  var joined = {};
+  ids.slice().reverse().forEach(function(k){ var x = all[k]; if (x.text === "انضم للرحلة" && !joined[x.by]) joined[x.by] = k; });
+  var others = ids.slice(0, 150).filter(function(k){ var x = all[k]; return x.by !== user.uid && (x.text !== "انضم للرحلة" || joined[x.by] === k); });
   var before = n.list.map(function(x){ return x.id; }).join();
-  n.list = others.map(function(k){ var x = all[k]; return {id:k, who:x.who, text:x.text, at:x.at}; });
+  n.list = others.map(function(k){ var x = all[k]; return {id:k, by:x.by, who:x.who, text:x.text, at:x.at}; });
   var seen = {};
   others.forEach(function(k){ if (n.seen[k] || !n.init) seen[k] = 1; });
   n.seen = seen; n.init = true;
-  var fresh = n.list.filter(function(x){ return !n.seen[x.id] && !box.shown[x.id]; });
-  fresh.forEach(function(x){ box.shown[x.id] = 1; });
+  // اللي نبّهنا بيه قبل كده بيتحفظ، عشان ميطلعش تاني مع كل فتحة
+  var told = n.told || {}, keep = {};
+  var fresh = n.list.filter(function(x){ return !n.seen[x.id] && !told[x.id]; });
+  n.list.forEach(function(x){ if (!n.seen[x.id]) keep[x.id] = 1; });
+  n.told = keep;
   saveNotes();
   if (fresh.length){ ding(); banner(id, fresh); }
   if (before !== n.list.map(function(x){ return x.id; }).join()){ if (!n.list.length) document.getElementById("banner").style.display = "none"; refresh(); }
@@ -963,10 +968,14 @@ function ding(){
     o.start(at); o.stop(at + 0.5);
   });
 }
+function nameOf(tid, x){
+  var t = byId(tid), u = t && t.sups && t.sups[x.by], name = (u && u.name) || x.who || "";
+  return name && name.indexOf("@") < 0 ? name : "مشرف";
+}
 function banner(id, fresh){
   if (location.hash === "#notes") return;
   var b = document.getElementById("banner"), x = fresh[0], t = byId(id);
-  b.innerHTML = '<b>🔔 ' + esc(x.who) + '</b>' + (db.trips.length > 1 && t ? ' <span class="muted">· ' + esc(t.name) + '</span>' : '') + '<br>' + esc(x.text) +
+  b.innerHTML = '<b>🔔 ' + esc(nameOf(id, x)) + '</b>' + (db.trips.length > 1 && t ? ' <span class="muted">· ' + esc(t.name) + '</span>' : '') + '<br>' + esc(x.text) +
     (fresh.length > 1 ? '<div class="muted">و ' + (fresh.length - 1) + ' إشعارات كمان</div>' : '');
   b.style.display = "block";
   clearTimeout(b.timer); b.timer = setTimeout(function(){ b.style.display = "none"; }, 6000);
@@ -986,7 +995,7 @@ views.notes = function(){
   document.getElementById("banner").style.display = "none";
   all.sort(function(a,b){ return b.x.at - a.x.at; });
   return head("الإشعارات", "اللي عمله باقي المشرفين", "home") + '<main><button class="btn light" data-a="toggleSound">' + (flag(MUTEKEY) ? "🔕 الصوت مقفول · دوس تشغّله" : "🔔 الصوت شغال · دوس تقفله") + '</button>' + (acc.owner && all.length ? '<button class="btn red" data-a="clearNotes">مسح كل الإشعارات</button>' : '') + (all.length ? all.map(function(a){
-    return '<div class="card' + (a.isNew ? " cur" : "") + '"><div class="row"><b>' + esc(a.x.who) + '</b><span class="muted">' + when(a.x.at) + '</span></div><div>' + esc(a.x.text) + '</div>' + (db.trips.length > 1 ? '<div class="muted">' + esc(a.trip) + '</div>' : '') + (acc.owner ? '<div style="text-align:left">' + iconBtn("trash", "مسح الإشعار", "delNote", a.tid + "|" + a.x.id, "red") + '</div>' : '') + '</div>';
+    return '<div class="card' + (a.isNew ? " cur" : "") + '"><div class="row"><b>' + esc(nameOf(a.tid, a.x)) + '</b><span class="muted">' + when(a.x.at) + '</span></div><div>' + esc(a.x.text) + '</div>' + (db.trips.length > 1 ? '<div class="muted">' + esc(a.trip) + '</div>' : '') + (acc.owner ? '<div style="text-align:left">' + iconBtn("trash", "مسح الإشعار", "delNote", a.tid + "|" + a.x.id, "red") + '</div>' : '') + '</div>';
   }).join("") : '<div class="card center muted">مفيش إشعارات لسه. بتظهر هنا لما مشرف تاني يعمل حاجة في رحلة مشتركة.</div>') + '</main>' + nav("home");
 };
 
@@ -1091,7 +1100,6 @@ function presence(u, force){
     if (location.protocol === "https:") d.host = location.host;
     if (geo) Object.assign(d, geo);
     devices[deviceId()] = d;
-    if (db.supervisor) data.name = db.supervisor;
     fs.collection("users").doc(u.uid).set(data, {merge:true})["catch"](function(){});
   }
   send();
@@ -1103,12 +1111,25 @@ function presence(u, force){
 }
 document.addEventListener("visibilitychange", function(){ if (!document.hidden && user) presence(user); });
 // الدخول: الحساب الموقوف بيتخرج على طول حتى لو الباسورد صح
+function saveName(u, name){
+  fs.collection("users").doc(u.uid).set({email:u.email, name:name}, {merge:true})["catch"](function(){});
+}
+// الاسم اللي صاحب التطبيق كتبه للحساب هو اسم المشرف
+function watchName(u){
+  accStops.push(fs.collection("users").doc(u.uid).onSnapshot({includeMetadataChanges:true}, function(d){
+    if (d.metadata && d.metadata.fromCache) return;
+    if (!user || user.uid !== u.uid) return;
+    var name = d.exists && d.data().name;
+    if (name && name !== db.supervisor){ db.supervisor = name; persist(); scheduleSync(); refresh(); }
+    else if (!name && db.supervisor) saveName(u, db.supervisor);
+  }, function(){}));
+}
 function enter(u){
   var checked = false, started = false;
   function alive(){ return user && user.uid === u.uid; }
   function allow(){
     flag(OKKEY, u.uid); flag(LOCKKEY, null); flag(SEENKEY, String(Date.now()));
-    if (!started){ started = true; unstash(u.uid); startSync(); }
+    if (!started){ started = true; unstash(u.uid); startSync(); watchName(u); }
     refresh();
   }
   function deny(){
@@ -1183,6 +1204,7 @@ views.accounts = function(){
         (d.host ? '<br><span class="muted">من: <bdi>' + esc(d.host) + '</bdi></span>' : '') + '<br><span class="muted">آخر ظهور: ' + when(d.at) + '</span></div>';
     }).join("");
     return '<div class="card"><b>' + esc(x.name || x.email || "حساب من غير بيانات") + '</b><div class="muted">' + esc(x.email) + '</div>' +
+      '<button class="small" data-a="editName" data-v="' + id + '">✏️ ' + (x.name ? "تعديل الاسم" : "اكتب اسمه") + '</button>' +
       '<div class="' + (my.length ? "ok" : "warn") + '">' + (my.length ? "✓ مشرف في رحلتك: " + esc(names(my)) : "✗ مش في أي رحلة عندك") + '</div>' +
       (other.length ? '<div class="muted">في رحلة تانية: ' + esc(names(other)) + '</div>' : '') +
       (list || '<div class="muted">لسه مفتحش النسخة الجديدة</div>') +
@@ -1256,6 +1278,13 @@ var ownerActions = {
       }); })
       .then(function(){ m.auth().signOut(); toast("اتعمل الحساب"); document.activeElement.blur(); ui.newAcc = false; render(); })
       ["catch"](authError);
+  },
+  editName: function(id){ modal('<b>اسم المشرف</b>' + field("uname","الاسم",person(id).name) + '<button class="btn" data-a="setName" data-v="' + id + '">حفظ</button><button class="btn light" data-a="close">إلغاء</button>'); },
+  setName: function(id){
+    var name = val("uname"); if (!name) return toast("اكتب الاسم");
+    if (!acc.owner || needOnline()) return;
+    closeModal();
+    fs.collection("users").doc(id).set({name:name}, {merge:true}).then(function(){ toast("اتحفظ"); })["catch"](syncError);
   },
   blockAccount: function(uid){
     var x = person(uid);
@@ -1399,7 +1428,7 @@ var actions = {
   close: closeModal,
   yes: function(){ closeModal(); if (pending) pending(); pending = null; },
   editInfo: function(){ modal('<b>بيانات المشرف</b>' + field("sup","اسم المشرف",db.supervisor) + field("comp","اسم شركة السياحة",(trip() && trip().company) || db.company) + '<button class="btn" data-a="saveInfo">حفظ</button><button class="btn light" data-a="close">إلغاء</button>'); },
-  saveInfo: function(){ db.supervisor = val("sup"); db.company = val("comp"); if (trip()){ if ((trip().company || "") !== db.company && trip().company !== undefined) note("غيّر اسم شركة السياحة إلى " + db.company); trip().company = db.company; } save(); closeModal(); render(); },
+  saveInfo: function(){ db.supervisor = val("sup"); if (user && fs && db.supervisor) saveName(user, db.supervisor); db.company = val("comp"); if (trip()){ if ((trip().company || "") !== db.company && trip().company !== undefined) note("غيّر اسم شركة السياحة إلى " + db.company); trip().company = db.company; } save(); closeModal(); render(); },
   pick: function(v){ db.current = v; save(); closeModal(); render(); },
   saveTrip: function(id){
     if (!val("name")) return toast("اكتب اسم العمرة");
