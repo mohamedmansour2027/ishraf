@@ -257,6 +257,8 @@ html.dark{--fill:#3E9B77;--track:#45494F}
 <script>
 "use strict";
 var KEY = "ishraf_v1";
+var VERSION = 6; // زوّده مع كل تحديث
+var OWNKEY = "ishraf_owner_v1";
 var STAGES = [["bus","ركوب الباص من مصر"],["eg","مطار القاهرة (الذهاب)"],["sa","مطار السعودية (الذهاب)"],["hotel","فندق السعودية"],["haram","مكان التجمع في الحرم"],["mazarat","مزارات مكة"],["nabawi","المسجد النبوي"],["rawda","الروضة الشريفة"],["sa_back","مطار السعودية (العودة)"],["eg_back","مطار القاهرة (العودة)"]];
 var ROOMS = {4:"رباعي", 3:"ثلاثي", 2:"ثنائي", 1:"فردي"};
 var CITIES = {makkah:"فندق مكة", madinah:"فندق المدينة"};
@@ -421,6 +423,8 @@ function drawClock(){
 }
 
 var views = {};
+// بيانات الرحلة واسم الشركة لصاحب التطبيق بس
+function isOwner(){ var id = flag(OWNKEY); return !!id && id === db.account; }
 
 var DAYS = ["الأحد","الاثنين","الثلاثاء","الأربعاء","الخميس","الجمعة","السبت"];
 function hijri(date, opts){
@@ -463,7 +467,7 @@ function tile(icon, label, to, bg, fg, act, badge){
 }
 views.home = function(){
   var t = trip();
-  var h = '<div class="hero"><div class="top"><div class="grow" style="flex:1;min-width:0"><h1>' + esc((t && t.company) || db.company || "إشراف") + '</h1><div class="sup">المشرف: ' + esc(db.supervisor || "—") + '</div></div>' + iconBtn(isDark() ? "sun" : "moon", isDark() ? "الوضع العادي" : "الوضع الليلي", "toggleDark") + iconBtn("cloud", "مشاركة المشرفين", "go", "sync") + iconBtn("edit", "تعديل بيانات المشرف", "editInfo") + '</div>' +
+  var h = '<div class="hero"><div class="top"><div class="grow" style="flex:1;min-width:0"><h1>' + esc((t && t.company) || db.company || "إشراف") + '</h1><div class="sup">المشرف: ' + esc(db.supervisor || "—") + ' <span style="font-size:10px;opacity:.6;white-space:nowrap">· نسخة ' + VERSION + '</span></div></div>' + iconBtn(isDark() ? "sun" : "moon", isDark() ? "الوضع العادي" : "الوضع الليلي", "toggleDark") + iconBtn("cloud", "مشاركة المشرفين", "go", "sync") + iconBtn("edit", "تعديل بيانات المشرف", "editInfo") + '</div>' +
     '<div class="time"><div><div class="clk" id="clock">' + clockText() + '</div>' + (cairoOk ? '<span class="tz">بتوقيت القاهرة</span>' : '') + '</div><div class="dt" id="today">' + todayText() + '</div></div></div>';
   var body = "";
   if (!storageOk) body += '<div class="card warn">تنبيه: البيانات مش بتتحفظ. فعّل DomStorage.</div>';
@@ -475,7 +479,7 @@ views.home = function(){
     var n = done(t, last[0]), c = t.pilgrims.length, pct = c ? Math.round(n / c * 100) : 0;
     var date = t.d + "/" + t.m + "/" + t.y;
     body += '<div class="trip"><div class="row"><div style="flex:1;min-width:0"><div class="name"><b>' + esc(t.name) + '</b></div><div class="muted">' + date + ' م</div><span class="hj">' + esc(hijOf(date)) + '</span></div>' +
-      iconBtn("info", "مواعيد وفنادق", "tripInfo") + iconBtn("edit", "تعديل العمرة", "go", "trip/" + t.id) +
+      iconBtn("info", "مواعيد وفنادق", "tripInfo") + (isOwner() ? iconBtn("edit", "تعديل العمرة", "go", "trip/" + t.id) : "") +
       (db.trips.length > 1 ? iconBtn("list", "كل الرحلات", "allTrips") : "") + '</div>' +
       '</div>';
     body += '<div class="strip"><div><b>' + c + '</b>معتمر</div><div><b>' + men + '</b>رجال</div><div><b>' + women + '</b>سيدات</div><div class="w"><b>' + kids + '</b>أطفال</div></div>';
@@ -485,19 +489,21 @@ views.home = function(){
       tile("bed", "التسكين", "rooms", "#EEE5F8", "#6A3D9A", "", freeList(ui.city).length) +
       tile("users", "المشرفين", "staff", "#FCEBD7", "#B45A00") +
       tile("bell", "الإشعارات", "notes", "#DFF1F1", "#0F6B6B", "", unread()) +
-      tile("plus", "عمرة جديدة", "trip/new", "#FBF0CF", "#8A6A14") + '</div>';
+      (isOwner() ? tile("plus", "عمرة جديدة", "trip/new", "#FBF0CF", "#8A6A14") : tile("info", "بيانات الرحلة", "", "#FBF0CF", "#8A6A14", "tripInfo")) + '</div>';
     body += '<div class="road" id="road">' + stages(t).map(function(s,i){
       var k = done(t, s[0]), fin = complete(t, s[0]), now = s[0] === last[0] && !fin, pc = c ? Math.round(k / c * 100) : 0;
       return '<button class="stop' + (fin ? " fin" : now ? " now" : "") + '" data-a="go" data-v="check/' + s[0] + '"><span class="ring" style="background:conic-gradient(var(--fill,#14503C) ' + pc + '%,var(--track,#E3E9E6) 0)"><span>' + (fin ? "✓" : pc + "%") + '</span></span><b>' + esc(s[1]) + '</b><small>' + (fin ? "خلصت" : now ? "الحالية · " + k + " من " + c : k ? "ناقص " + (c - k) : "لسه") + '</small></button>';
     }).join("") + '</div>';
   } else {
-    body += '<div class="trip center">ابدأ بتسجيل أول عمرة، وبعدها ضيف المعتمرين.</div><div class="tiles" style="grid-template-columns:1fr 1fr">' +
-      tile("plus", "عمرة جديدة", "trip/new", "#FBF0CF", "#8A6A14") + tile("cloud", "انضم لرحلة", "sync", "#E0ECFA", "#1F5A99") + '</div><div></div>';
+    body += isOwner() ? '<div class="trip center">ابدأ بتسجيل أول عمرة، وبعدها ضيف المعتمرين.</div><div class="tiles" style="grid-template-columns:1fr 1fr">' +
+      tile("plus", "عمرة جديدة", "trip/new", "#FBF0CF", "#8A6A14") + tile("cloud", "انضم لرحلة", "sync", "#E0ECFA", "#1F5A99") + '</div><div></div>'
+      : '<div class="trip center">انضم لرحلتك بالكود اللي هيبعتهولك صاحب التطبيق.</div><div class="tiles" style="grid-template-columns:1fr">' + tile("cloud", "انضم لرحلة", "sync", "#E0ECFA", "#1F5A99") + '</div><div></div>';
   }
   return '<div class="home">' + h + '<div class="hbody">' + body + '</div></div>' + nav("home");
 };
 
 views.trip = function(id){
+  if (!isOwner()) return views.home();
   var t = db.trips.filter(function(x){ return x.id === id; })[0] || {};
   return head(t.id ? "تعديل العمرة" : "عمرة جديدة", "بيانات الرحلة", "home") + '<main>' +
     combo("name","اسم العمرة",t.name) +
@@ -674,7 +680,7 @@ function readPhoto(file){
 function render(){
   var h = location.hash.slice(1).split("/"), name = views[h[0]] ? h[0] : "home";
   if (locked()){ document.body.className = ""; document.getElementById("banner").style.display = "none"; document.getElementById("app").innerHTML = gate(); return; }
-  if (!trip() && ["pilgrims","view","edit","stages","check","rooms","staff"].indexOf(name) > -1){ toast("سجّل عمرة الأول"); name = "trip"; h = ["trip","new"]; }
+  if (!trip() && ["pilgrims","view","edit","stages","check","rooms","staff"].indexOf(name) > -1){ toast(isOwner() ? "سجّل عمرة الأول" : "انضم لرحلة الأول"); name = isOwner() ? "trip" : "sync"; h = [name, "new"]; }
   document.body.className = name === "home" ? "home" : "";
   document.getElementById("app").innerHTML = views[name](h[1]);
   // نخلي المحطة الحالية في نص الشريط
@@ -774,13 +780,18 @@ function capture(t, st){
   var m = hash(metaOf(t));
   if (m !== st.meta){ st.out.__meta = ++st.seq; st.meta = m; }
 }
+function sharedMeta(t){
+  var m = {"meta.stages":clean(t.stages)};
+  if (t.staff !== undefined) m["meta.staff"] = clean(t.staff);
+  return m;
+}
 function upload(id, t, st, box){
   var local = flatten(t);
   Object.keys(st.out).forEach(function(k){
     var seq = st.out[k];
     if (box.sent[k] === seq) return;
     box.sent[k] = seq;
-    var job = k === "__meta" ? tripRef(id).update({meta:metaOf(t)}) :
+    var job = k === "__meta" ? tripRef(id).update(isOwner() ? {meta:metaOf(t)} : sharedMeta(t)) :
       local[k] === undefined ? tripRef(id).collection("items").doc(k)["delete"]() : tripRef(id).collection("items").doc(k).set({v:local[k]});
     var finish = function(){ if (st.out[k] === seq){ delete st.out[k]; delete box.sent[k]; } saveShadow(); scheduleSync(); };
     job.then(finish, function(e){ syncError(e); finish(); });
@@ -791,7 +802,7 @@ function syncTrip(id){
   if (!t || !t.cloud || !box) return false;
   var st = sh[id] || (sh[id] = {meta:"", items:{}}), changed = false;
   if (!st.out){ st.out = {}; st.seq = 0; }
-  if (box.meta && !box.meta.company && !t.company && db.company && t.owner === user.uid){ t.company = db.company; persist(); }
+  if (isOwner() && box.meta && !box.meta.company && !t.company && db.company && t.owner === user.uid){ t.company = db.company; persist(); }
   capture(t, st);
   upload(id, t, st, box);
   if (box.items){
@@ -1180,7 +1191,7 @@ function enter(u){
     // القواعد هي اللي بتقرر: لو القراءة دي نجحت يبقى ده صاحب التطبيق
     fs.collection("owner").doc("check").get().then(function(){
       if (!alive()) return;
-      acc.owner = true; allow();
+      acc.owner = true; flag(OWNKEY, u.uid); allow();
       fs.collection("users").doc(u.uid).set({email:u.email, approved:true}, {merge:true})["catch"](function(){});
       ["users","blocked","trips","secrets"].forEach(function(name){
         accStops.push(fs.collection(name).onSnapshot(function(q){
@@ -1189,7 +1200,7 @@ function enter(u){
       });
     }, function(e){
       if (!alive()) return;
-      if (e.code === "permission-denied") watchMe(); else setTimeout(who, 5000);
+      if (e.code === "permission-denied"){ if (flag(OWNKEY) === u.uid) flag(OWNKEY, null); watchMe(); } else setTimeout(who, 5000);
     });
   }
   accStops.push(fs.collection("blocked").doc(u.uid).onSnapshot({includeMetadataChanges:true}, function(d){
@@ -1457,10 +1468,11 @@ var actions = {
   go: function(v){ go(v); },
   close: closeModal,
   yes: function(){ closeModal(); if (pending) pending(); pending = null; },
-  editInfo: function(){ modal('<b>بيانات المشرف</b>' + field("sup","اسم المشرف",db.supervisor) + field("comp","اسم شركة السياحة",(trip() && trip().company) || db.company) + '<button class="btn" data-a="saveInfo">حفظ</button><button class="btn light" data-a="close">إلغاء</button>'); },
-  saveInfo: function(){ db.supervisor = val("sup"); if (user && fs && db.supervisor) saveName(user, db.supervisor); db.company = val("comp"); if (trip()){ if ((trip().company || "") !== db.company && trip().company !== undefined) note("غيّر اسم شركة السياحة إلى " + db.company); trip().company = db.company; } save(); closeModal(); render(); },
+  editInfo: function(){ modal('<b>بيانات المشرف</b>' + field("sup","اسم المشرف",db.supervisor) + (isOwner() ? field("comp","اسم شركة السياحة",(trip() && trip().company) || db.company) : '<label>ضبط التاريخ الهجري (يوم)<select id="hoff">' + [-2,-1,0,1,2].map(function(n){ return '<option value="' + n + '"' + ((db.hijriOffset || 0) === n ? " selected" : "") + '>' + (n > 0 ? "+" + n : n) + '</option>'; }).join("") + '</select></label>') + '<button class="btn" data-a="saveInfo">حفظ</button><button class="btn light" data-a="close">إلغاء</button>'); },
+  saveInfo: function(){ db.supervisor = val("sup"); if (user && fs && db.supervisor) saveName(user, db.supervisor); if (isOwner()){ db.company = val("comp"); if (trip()){ if ((trip().company || "") !== db.company && trip().company !== undefined) note("غيّر اسم شركة السياحة إلى " + db.company); trip().company = db.company; } } else db.hijriOffset = +val("hoff"); save(); closeModal(); render(); },
   pick: function(v){ db.current = v; save(); closeModal(); render(); },
   saveTrip: function(id){
+    if (!isOwner()) return;
     if (!val("name")) return toast("اكتب اسم العمرة");
     var d = num(val("d")), m = num(val("m")), y = num(val("y"));
     if (d < 1 || d > 31 || m < 1 || m > 12 || y < 1000) return toast("راجع التاريخ");
@@ -1472,6 +1484,7 @@ var actions = {
     db.current = t.id; if (before && before !== stable(metaOf(t))) note("عدّل بيانات العمرة"); save(); toast("اتحفظ"); go("home");
   },
   delTrip: function(id){
+    if (!isOwner()) return;
     var c = db.trips.filter(function(x){ return x.id === id; })[0], msg = "هتمسح العمرة وكل بياناتها؟";
     if (c.cloud) msg = user && c.owner === user.uid ? "هتمسح العمرة من عند كل المشرفين؟" : "هتخرج من الرحلة دي؟ (مش هتتمسح من عند الباقيين)";
     ask(msg, function(){
