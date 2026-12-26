@@ -344,6 +344,11 @@ html.dark{--fill:#3E9B77;--track:#45494F}
 .dark .gd summary i{background:#383C42;color:#ECEDEF}
 .dark .gd[open] summary i{background:#E9C97A;color:#1C1E21}
 .dark .dua{background:#3A3426;border-color:#C9A24E;color:#F6E7BC}
+/* حركة الضغط */
+button,[data-a]{-webkit-tap-highlight-color:transparent;transition:scale .15s ease,filter .15s ease}
+button:active,[data-a]:active{scale:.93;filter:brightness(.9);transition-duration:.04s}
+.press{position:fixed;pointer-events:none;z-index:99;background:rgba(233,201,122,.45);animation:press .35s ease-out forwards}
+@keyframes press{from{opacity:1;scale:.9}to{opacity:0;scale:1.06}}
 </style>
 </head>
 <body>
@@ -354,7 +359,7 @@ html.dark{--fill:#3E9B77;--track:#45494F}
 <script>
 "use strict";
 var KEY = "ishraf_v1";
-var VERSION = 22; // زوّده مع كل تحديث
+var VERSION = 23; // زوّده مع كل تحديث
 var OWNKEY = "ishraf_owner_v1";
 var STAGES = [["bus","ركوب الباص من مصر"],["eg","مطار القاهرة (الذهاب)"],["sa","مطار السعودية (الذهاب)"],["hotel","فندق السعودية"],["haram","مكان التجمع في الحرم"],["mazarat","مزارات مكة"],["nabawi","المسجد النبوي"],["rawda","الروضة الشريفة"],["sa_back","مطار السعودية (العودة)"],["eg_back","مطار القاهرة (العودة)"]];
 var ROOMS = {4:"رباعي", 3:"ثلاثي", 2:"ثنائي", 1:"فردي"};
@@ -2047,6 +2052,20 @@ function forceUpdate(v){
 document.addEventListener("visibilitychange", checkUpdate);
 setInterval(checkUpdate, 15 * 60000);
 setTimeout(checkUpdate, 5000);
+// ومضة على الزرار بعد الضغط، بتبان حتى لو الشاشة اتغيرت على طول
+document.addEventListener("click", function(e){
+  var el = e.target.closest && e.target.closest("button,[data-a]");
+  if (!el) return;
+  var r = el.getBoundingClientRect();
+  if (!r.width || r.height > innerHeight / 3) return;
+  var d = document.createElement("div");
+  d.className = "press";
+  d.style.cssText = "left:" + r.left + "px;top:" + r.top + "px;width:" + r.width + "px;height:" + r.height + "px;border-radius:" + getComputedStyle(el).borderRadius;
+  document.body.appendChild(d);
+  setTimeout(function(){ d.remove(); }, 400);
+}, true);
+// الأيفون محتاج السطر ده عشان حركة الضغط تشتغل
+document.addEventListener("touchstart", function(){}, {passive:true});
 // رسالة بتظهر مرة واحدة بعد كل تحديث مهم (غيّر الرقم والنص)
 var NEWS = {id:"9", text:"وصلك تحديث جديد للتطبيق ✅"};
 if (flag("ishraf_news_v1") !== NEWS.id){
