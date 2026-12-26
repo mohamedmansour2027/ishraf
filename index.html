@@ -266,6 +266,57 @@ html.dark{--fill:#3E9B77;--track:#45494F}
 @keyframes glide{from{left:0}to{left:calc(100% - 22px)}}
 @keyframes rise{from{opacity:0;transform:translateY(12px) scale(.96)}to{opacity:1;transform:none}}
 @keyframes fade{from{opacity:0}to{opacity:1}}
+/* شات المشرفين */
+.hubpage{height:100vh;height:100dvh;padding-bottom:calc(64px + env(safe-area-inset-bottom));display:flex;flex-direction:column}
+body.hub,body.chat{padding-bottom:0}
+.hubpage main{flex:1;min-height:0}
+.big-tile{flex:1;min-height:0;position:relative;border:2px solid #fff;background:#fff;border-radius:22px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px}
+.big-tile i{width:110px;height:110px;max-height:50%;aspect-ratio:1;border-radius:32px;background:#DCEFE5;display:flex;align-items:center;justify-content:center;font-style:normal;font-size:54px}
+.big-tile b{font-size:23px;color:#14503C}
+.big-tile span{font-size:14px;color:#52605A}
+.big-tile.new{border-color:#E9C97A}
+.big-tile em{position:absolute;top:12px;left:12px;min-width:28px;height:28px;border-radius:14px;background:#B45A00;color:#fff;font-style:normal;font-size:14px;line-height:28px;padding:0 8px}
+.dark .big-tile{background:#2A2D31;border-color:#3A3E44}.dark .big-tile.new{border-color:#E9C97A}.dark .big-tile b{color:#F3D99A}.dark .big-tile span{color:#B7B2A5}.dark .big-tile i{background:#24483B}
+.chatpage{position:fixed;inset:0;display:flex;flex-direction:column}
+.chatpage header{position:static;flex:none}
+#msgs{flex:1;min-height:0;overflow-y:auto;padding:12px 10px;display:flex;flex-direction:column;gap:7px}
+#msgs>:first-child{margin-top:auto}
+.cday{align-self:center;flex:none;border:0;background:#E2E8E5;border-radius:20px;padding:2px 14px;font-size:12px}
+.cnote{margin:auto;text-align:center;color:#52605A;padding:20px;line-height:2}
+.mrow{display:flex;flex:none;align-items:center;gap:8px;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;border-radius:14px}
+.mrow.on{background:rgba(233,201,122,.28)}
+.msg{max-width:80%;background:#fff;border-radius:16px;border-top-right-radius:4px;padding:7px 12px 4px;line-height:1.7;border:1.5px solid transparent;overflow-wrap:anywhere;box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.mine .msg{margin-inline-start:auto}
+.mine .msg{background:#D5EFDF;border-top-right-radius:16px;border-top-left-radius:4px}
+.msg.sos{background:#FFF0DD;border-color:#E08A3C}
+.who2{font-size:12px;font-weight:bold;color:#14503C}
+.mt{font-size:10px;opacity:.6;text-align:left}
+.pic{width:230px;max-width:100%;min-height:90px;display:flex;align-items:center;justify-content:center;margin:2px 0}
+.pic img{max-width:100%;max-height:320px;border-radius:10px;display:block;pointer-events:none}
+.zoomed{width:100%;border-radius:10px}
+.chk{flex:none;width:22px;height:22px;border-radius:50%;border:2px solid #889;display:flex;align-items:center;justify-content:center;font-size:13px}
+.on .chk{background:#E9C97A;border-color:#E9C97A;color:#14503C}
+#cfoot{flex:none;background:#fff;border-top:1px solid #DDE3E0;padding-bottom:env(safe-area-inset-bottom)}
+.quick{display:flex;gap:6px;padding:8px 10px 0;overflow-x:auto;white-space:nowrap}
+.quick button{flex:none;border:1px solid #9DBFAE;background:none;border-radius:20px;padding:4px 12px;font-size:13px}
+.cbar{display:flex;gap:8px;padding:8px 10px 10px;align-items:center}
+.cbar input{flex:1;min-width:0;border-radius:22px;padding:8px 16px}
+.cbar .cam,.cbar .send{flex:none;width:46px;height:46px;border:0;border-radius:50%;background:#E2E8E5;font-size:20px}
+.cbar .send{background:#14503C;color:#fff;display:flex;align-items:center;justify-content:center}
+.send svg{width:22px;height:22px;fill:currentColor}
+.tools .btn{flex:1}
+.attach{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:10px 10px 0}
+.attach button{border:0;border-radius:16px;background:#E2E8E5;padding:12px;font-weight:bold;display:flex;flex-direction:column;align-items:center}
+.attach i{font-style:normal;font-size:30px}
+.dark .cday,.dark .quick button,.dark .cbar .cam,.dark .attach button{background:#383C42}
+.dark .quick button{border-color:#3d5c50}
+.dark .cnote{color:#B7B2A5}
+.dark .msg{background:#2D3136;color:#EDEFF0}
+.dark .mine .msg{background:#1B6B50}
+.dark .msg.sos{background:#4A2A14}
+.dark .who2{color:#F3D99A}
+.dark #cfoot{background:#232528;border-top-color:#3A3E44}
+.dark .cbar .send{background:#E9C97A;color:#14503C}
 #update{position:fixed;inset:0;z-index:99;background:rgba(8,34,26,.88);display:flex;align-items:center;justify-content:center;padding:24px;touch-action:none}
 #update>div{width:100%;max-width:340px;background:#fff;color:#14201B;border-radius:22px;padding:26px 22px;text-align:center;box-shadow:0 18px 50px rgba(0,0,0,.4)}
 #update i{display:flex;align-items:center;justify-content:center;width:72px;height:72px;margin:0 auto;border-radius:50%;background:#FBF0CF;font-style:normal;font-size:34px}
@@ -352,12 +403,13 @@ button:active,button.pressed{scale:.9;filter:brightness(.82);transition-duration
 <body>
 <div id="app"></div>
 <div id="modal"><div class="box" id="box"></div></div>
+<input type="file" id="ccam" accept="image/*" capture="environment" hidden><input type="file" id="cgal" accept="image/*" hidden>
 <div id="toast"></div>
 <div id="banner" data-a="go" data-v="notes"></div>
 <script>
 "use strict";
 var KEY = "ishraf_v1";
-var VERSION = 24; // زوّده مع كل تحديث
+var VERSION = 25; // زوّده مع كل تحديث
 var OWNKEY = "ishraf_owner_v1";
 var STAGES = [["bus","ركوب الباص من مصر"],["eg","مطار القاهرة (الذهاب)"],["sa","مطار السعودية (الذهاب)"],["hotel","فندق السعودية"],["haram","مكان التجمع في الحرم"],["mazarat","مزارات مكة"],["nabawi","المسجد النبوي"],["rawda","الروضة الشريفة"],["sa_back","مطار السعودية (العودة)"],["eg_back","مطار القاهرة (العودة)"]];
 var ROOMS = {4:"رباعي", 3:"ثلاثي", 2:"ثنائي", 1:"فردي"};
@@ -606,7 +658,7 @@ views.home = function(){
       tile("addUser", "إضافة معتمر", "edit/new", "#DCEFE5", "#14503C") +
       tile("check", "التشيك", "check/" + last[0], "#E0ECFA", "#1F5A99", "", c - n) +
       tile("bed", "التسكين", "rooms", "#EEE5F8", "#6A3D9A", "", freeList(ui.city).length) +
-      tile("users", "المشرفين", "staff", "#FCEBD7", "#B45A00") +
+      tile("users", "المشرفين", "staff", "#FCEBD7", "#B45A00", "", chatUnread()) +
       tile("bell", "الإشعارات", "notes", "#DFF1F1", "#0F6B6B", "", unread()) +
       tile("book", "الأذكار", "guide", "#FBF0CF", "#8A6A14") + '</div>';
     body += journey(t);
@@ -851,6 +903,15 @@ views.rooms = function(){
 };
 
 views.staff = function(){
+  var t = trip(), n = chatUnread(), c = (t.members || []).length || 1;
+  function big(to, icon, title, sub, badge){
+    return '<button class="big-tile' + (badge ? " new" : "") + '" data-a="go" data-v="' + to + '">' + (badge ? '<em>' + badge + '</em>' : '') + '<i>' + icon + '</i><b>' + title + '</b><span>' + sub + '</span></button>';
+  }
+  return '<div class="hubpage">' + head("المشرفين", t.name, "home") + '<main>' +
+    big("chat", "💬", "الشات", n ? "رسايل جديدة: " + n : "كلّم المشرفين", n) +
+    big("team", "👥", "المشرفين", "على الرحلة: " + c, 0) + '</main></div>' + nav("home");
+};
+views.team = function(){
   var t = trip(), sups = t.sups || {}, members = t.members || [], rows = "";
   function row(name, sub, on){
     return '<div class="card row"><span class="who">' + avatar({name:name}) + '<span><b>' + esc(name) + '</b><br><span class="muted">' + esc(sub) + '</span></span></span>' +
@@ -865,7 +926,7 @@ views.staff = function(){
     else if (x) rows += row(x.name, "على التطبيق", isOnline(uid));
     else missing++;
   });
-  return head("المشرفين", t.name, "home") + '<main>' + rows +
+  return head("المشرفين", t.name, "staff") + '<main>' + rows +
     (missing ? '<div class="card muted">فيه ' + missing + ' مشرف في الرحلة اسمه لسه ماظهرش. هيظهر لما يفتح النسخة الجديدة والنت شغال.</div>' : '') +
     (t.cloud && t.code ? codeCard(t) : '<button class="btn" data-a="go" data-v="sync">مشاركة الرحلة مع مشرف تاني</button>') + '</main>' + nav("home");
 };
@@ -899,9 +960,11 @@ function readPhoto(file){
 function render(){
   var h = location.hash.slice(1).split("/"), name = views[h[0]] ? h[0] : "home";
   if (locked()){ document.body.className = ""; document.getElementById("banner").style.display = "none"; var g = gate(); if (g.indexOf('class="splash"') < 0 || !document.querySelector(".splash")) document.getElementById("app").innerHTML = g; return; }
-  if (!trip() && ["pilgrims","view","edit","stages","check","rooms","staff"].indexOf(name) > -1){ toast(isOwner() ? "سجّل عمرة الأول" : "انضم لرحلة الأول"); name = isOwner() ? "trip" : "sync"; h = [name, "new"]; }
-  document.body.className = name === "home" ? "home" : "";
+  if (!trip() && ["pilgrims","view","edit","stages","check","rooms","staff","team","chat"].indexOf(name) > -1){ toast(isOwner() ? "سجّل عمرة الأول" : "انضم لرحلة الأول"); name = isOwner() ? "trip" : "sync"; h = [name, "new"]; }
+  document.body.className = name === "home" ? "home" : name === "staff" ? "hub" : name === "chat" ? "chat" : "";
+  ensureChat();
   document.getElementById("app").innerHTML = views[name](h[1]);
+  if (name === "chat") chatOpened();
   // نخلي المحطة الحالية في نص الشريط
   var road = document.getElementById("road"), cur = road && road.querySelector(".now");
   if (cur){ var a = cur.getBoundingClientRect(), b = road.getBoundingClientRect(); road.scrollLeft += (a.left + a.width / 2) - (b.left + b.width / 2); }
@@ -1058,7 +1121,8 @@ function syncAll(){
   var changed = false;
   Object.keys(subs).forEach(function(id){ if (syncTrip(id)) changed = true; });
   saveShadow();
-  if (changed) refresh();
+  var before = chat.id; ensureChat();
+  if (changed || before !== chat.id) refresh();
 }
 
 function watchItems(id){
@@ -1087,7 +1151,7 @@ function isOnline(uid){
 }
 var presSig = "";
 function showPresence(){
-  if (location.hash !== "#staff" || !trip()) return;
+  if (location.hash !== "#team" || !trip()) return;
   var sig = (navigator.onLine !== false) + (trip().members || []).map(isOnline).join();
   if (sig !== presSig){ presSig = sig; refresh(); }
 }
@@ -1096,7 +1160,7 @@ setInterval(showPresence, 15000);
 document.addEventListener("visibilitychange", function(){ beat(!document.hidden); });
 window.addEventListener("online", function(){ beat(true); showPresence(); });
 window.addEventListener("offline", showPresence);
-function drop(id){ if (subs[id]){ subs[id].stop(); delete subs[id]; } delete sh[id]; saveShadow(); }
+function drop(id){ if (chat.id === id) stopChat(); if (subs[id]){ subs[id].stop(); delete subs[id]; } delete sh[id]; saveShadow(); }
 function startSync(){
   unTrips = fs.collection("trips").where("members", "array-contains", user.uid).onSnapshot({includeMetadataChanges:true}, function(q){
     if (q.metadata.fromCache) return;
@@ -1132,6 +1196,7 @@ function startSync(){
 function stopSync(){
   if (unTrips){ unTrips(); unTrips = null; }
   Object.keys(subs).forEach(function(id){ subs[id].stop(); delete subs[id]; });
+  stopChat();
 }
 
 // ===== الإشعارات =====
@@ -1248,6 +1313,7 @@ function refresh(){
     ui.dirty = true; return;
   }
   if (page === "edit" || page === "trip" || dg) return;
+  if (page === "chat" && !locked() && document.getElementById("msgs")){ ensureChat(); drawChat(); return; }
   ui.dirty = false;
   if ((page === "sync" || page === "accounts") && document.activeElement && document.activeElement.tagName === "INPUT") return;
   if (locked() && document.activeElement && document.activeElement.tagName === "INPUT") return;
@@ -1681,7 +1747,9 @@ function deleteCloudTrip(t){
   var id = t.id, ref = tripRef(id), code = t.code, owner = t.owner === user.uid;
   drop(id); t.cloud = false; delete nt[id]; saveNotes();
   var job = !owner ? ref.update({members:firebase.firestore.FieldValue.arrayRemove(user.uid)}) :
-    ref.collection("items").get().then(function(q){ return Promise.all(q.docs.map(function(d){ return d.ref["delete"](); })); })
+    Promise.all(["chat","pics"].map(function(c){
+      return ref.collection(c).get().then(function(q){ return Promise.all(q.docs.map(function(d){ return d.ref["delete"](); })); })["catch"](function(){});
+    })).then(function(){ return ref.collection("items").get(); }).then(function(q){ return Promise.all(q.docs.map(function(d){ return d.ref["delete"](); })); })
       .then(function(){ return fs.collection("codes").doc(code)["delete"](); }).then(function(){ return ref["delete"](); });
   removeLocalTrip(id);
   job["catch"](syncError);
@@ -1986,7 +2054,7 @@ document.addEventListener("click", function(e){
   if (!fn) return;
   var run = function(){ fn(el.getAttribute("data-v"), el); };
   // الكاميرا والنسخ لازم يشتغلوا في ساعتها، والباقي بنستنى لحظة عشان الضغطة تبان
-  if (el.tagName !== "BUTTON" || act === "photo" || act.indexOf("copy") === 0) return run();
+  if (el.tagName !== "BUTTON" || act === "photo" || act.indexOf("copy") === 0 || act.indexOf("chat") === 0) return run();
   if (el.classList.contains("pressed")) return;
   el.classList.add("pressed");
   setTimeout(function(){ el.classList.remove("pressed"); run(); }, 130);
@@ -1995,6 +2063,7 @@ document.addEventListener("input", function(e){
   var clean = {phone:cleanPhone, passport:cleanPassport, rno:cleanRoom}[e.target.id];
   if (clean){ var v = clean(e.target.value); if (v !== e.target.value) e.target.value = v; }
   if (ui.nf[e.target.id] !== undefined) ui.nf[e.target.id] = e.target.value;
+  if (e.target.id === "cmsg") ui.draft = e.target.value;
   if (e.target.id === "rq"){ ui.rq = e.target.value; document.getElementById("rlist").innerHTML = roomSearch(); }
   if (e.target.id === "q"){ ui.q = e.target.value.trim(); document.getElementById("list").innerHTML = pilgrimList(); }
 });
@@ -2004,9 +2073,284 @@ document.addEventListener("focusin", function(e){
 document.addEventListener("change", function(e){
   var f = e.target.files && e.target.files[0]; if (!f) return;
   if (e.target.id === "cam" || e.target.id === "gal") readPhoto(f);
+  if (e.target.id === "ccam" || e.target.id === "cgal") sendPhoto(f);
 });
-window.addEventListener("hashchange", function(){ closeModal(); ui.newAcc = false; ui.missing = false; ui.menu = ""; render(); window.scrollTo(0,0); });
-Object.assign(actions, cloudActions, ownerActions);
+window.addEventListener("hashchange", function(){ closeModal(); ui.sel = null; ui.attach = false; ui.older = false; ui.newAcc = false; ui.missing = false; ui.menu = ""; render(); window.scrollTo(0,0); });
+// ===== شات المشرفين =====
+// الرسايل في chat والصور في pics لوحدها: الصورة بتتحمل مرة واحدة وتتحفظ على الموبايل
+var CHATSEEN = "ishraf_chat_seen_v1", PICS = "ishraf-pics";
+var chat = {id:null, stop:null, n:50, list:[], loaded:false, err:""};
+var picMem = {}, picBusy = {};
+var QUICK = ["✅ كله تمام", "⚠️ فيه مشكلة", "📍 وصلنا", "⏳ مستنيين"];
+function chatRef(id, c){ return tripRef(id).collection(c || "chat"); }
+function chatMarks(){ try { return JSON.parse(flag(CHATSEEN) || "{}"); } catch(e){ return {}; } }
+function setMark(id, k, at){ var m = chatMarks(), x = m[id] || (m[id] = {}); if (at > (x[k] || 0)){ x[k] = at; flag(CHATSEEN, JSON.stringify(m)); } }
+function chatUnread(){
+  var t = trip(); if (!t || !user || chat.id !== t.id) return 0;
+  var seen = (chatMarks()[t.id] || {}).seen || 0;
+  return chat.list.filter(function(m){ return m.by !== user.uid && m.at > seen; }).length;
+}
+function stopChat(){
+  if (chat.stop) chat.stop();
+  chat = {id:null, stop:null, n:50, list:[], loaded:false, err:""}; ui.sel = null;
+}
+// بنسمع لشات الرحلة المفتوحة بس
+function ensureChat(){
+  var t = trip(), id = t && t.cloud && user && subs[t.id] ? t.id : null;
+  if (id === chat.id) return;
+  stopChat();
+  if (id){ chat.id = id; listenChat(); }
+}
+function listenChat(){
+  var box = chat;
+  if (box.stop) box.stop();
+  box.stop = chatRef(box.id).orderBy("at", "desc").limit(box.n).onSnapshot({includeMetadataChanges:true}, function(q){
+    if (box !== chat) return;
+    var list = [];
+    q.forEach(function(d){
+      var x = d.data();
+      list.push({id:d.id, by:x.by, who:x.who, text:x.text || "", at:x.at, pic:!!x.pic, wait:!!(d.metadata && d.metadata.hasPendingWrites)});
+    });
+    if (q.metadata && q.metadata.fromCache){
+      if (!list.length || (!box.loaded && !list.some(function(m){ return m.wait; }))) return;
+    } else box.loaded = true;
+    list.sort(function(a,b){ return a.at - b.at; });
+    box.list = list; box.err = "";
+    chatArrived();
+  }, function(e){
+    if (box !== chat) return;
+    box.err = e.code === "permission-denied" ? (isOwner() ? "لازم تنشر قواعد Firestore الجديدة عشان الشات يشتغل." : "الشات لسه متفعلش. بلّغ صاحب التطبيق.") : "مشكلة في تحميل الشات. اقفل التطبيق وافتحه.";
+    drawChat();
+  });
+}
+function chatOpen(){ return location.hash === "#chat"; }
+function chatArrived(){
+  var newest = 0, last = null;
+  chat.list.forEach(function(m){ if (m.at > newest) newest = m.at; if (m.by !== user.uid) last = m; });
+  if (chatOpen() && !document.hidden){ setMark(chat.id, "seen", newest); setMark(chat.id, "told", newest); drawChat(); return; }
+  var marks = chatMarks()[chat.id] || {};
+  if (last && last.at > (marks.seen || 0) && last.at > (marks.told || 0)){ setMark(chat.id, "told", last.at); ding(); chatBanner(last); }
+  var sig = chat.id + ":" + chatUnread();
+  if (sig !== chat.sig){ chat.sig = sig; var page = location.hash.slice(1); if (!page || page === "home" || page === "staff") refresh(); }
+}
+function chatName(m){
+  var t = byId(chat.id), u = t && t.sups && t.sups[m.by], name = (u && u.name) || m.who || "";
+  return name && name.indexOf("@") < 0 ? name : "مشرف";
+}
+function chatBanner(m){
+  var b = document.getElementById("banner");
+  b.innerHTML = '<div data-a="go" data-v="chat"><b>💬 ' + esc(chatName(m)) + '</b><br>' + esc(m.text || "📷 صورة") + '</div>';
+  b.style.display = "block";
+  clearTimeout(b.timer); b.timer = setTimeout(function(){ b.style.display = "none"; }, 6000);
+  try { if (navigator.vibrate) navigator.vibrate([80, 60, 80]); } catch(e){}
+}
+
+// الصور: من الذاكرة، وبعدين من الموبايل، وآخر حاجة من السيرفر
+function picKey(id){ return "chatpic/" + id; }
+function savePic(id, data){
+  picMem[id] = data;
+  if (window.caches) caches.open(PICS).then(function(c){ return c.put(picKey(id), new Response(data)); })["catch"](function(){});
+}
+function forgetPic(id){
+  delete picMem[id];
+  if (window.caches) caches.open(PICS).then(function(c){ return c["delete"](picKey(id)); })["catch"](function(){});
+}
+function goodPic(d){ return /^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(d || ""); }
+function loadPic(id){
+  if (picMem[id] || picBusy[id] || !chat.id) return;
+  picBusy[id] = 1;
+  var tid = chat.id;
+  var local = window.caches ? caches.open(PICS).then(function(c){ return c.match(picKey(id)); }).then(function(r){ return r ? r.text() : null; })["catch"](function(){ return null; }) : Promise.resolve(null);
+  local.then(function(data){
+    if (goodPic(data)){ picMem[id] = data; return; }
+    return chatRef(tid, "pics").doc(id).get().then(function(d){ if (d.exists && goodPic(d.data().data)) savePic(id, d.data().data); });
+  }).then(function(){
+    delete picBusy[id];
+    var el = document.querySelector('[data-pic="' + id + '"]');
+    if (el && picMem[id]){ var list = document.getElementById("msgs"), down = atBottom(list); el.innerHTML = '<img src="' + picMem[id] + '" alt="صورة">'; if (down) toBottom(list); }
+  }, function(){ delete picBusy[id]; });
+}
+
+function clock(at){ var d = new Date(at); return (d.getHours() % 12 || 12) + ":" + ("0" + d.getMinutes()).slice(-2) + " " + (d.getHours() < 12 ? "ص" : "م"); }
+function dayName(at){
+  var d = new Date(at), now = new Date(), y = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1);
+  if (d.toDateString() === now.toDateString()) return "النهارده";
+  if (d.toDateString() === y.toDateString()) return "امبارح";
+  return d.getDate() + "/" + (d.getMonth() + 1) + "/" + d.getFullYear();
+}
+function chatMsgs(){
+  if (chat.err) return '<div class="cnote">' + esc(chat.err) + '</div>';
+  if (!chat.list.length) return '<div class="cnote">' + (chat.loaded ? "مفيش رسايل لسه. ابدأ إنت 👋" : "بيحمّل الرسايل...") + '</div>';
+  var me = user ? user.uid : "", day = "", h = "";
+  if (chat.list.length >= chat.n) h += '<button class="cday" data-a="chatOlder">عرض الرسايل الأقدم ↑</button>';
+  chat.list.forEach(function(m){
+    var d = dayName(m.at), mine = m.by === me, on = ui.sel && ui.sel[m.id];
+    if (d !== day){ day = d; h += '<div class="cday">' + d + '</div>'; }
+    h += '<div class="mrow' + (mine ? " mine" : "") + (on ? " on" : "") + '" data-a="chatTap" data-v="' + esc(m.id) + '">' +
+      (ui.sel ? '<span class="chk">' + (on ? "✓" : "") + '</span>' : '') +
+      '<div class="msg' + (m.text.indexOf("⚠️") === 0 ? " sos" : "") + '">' +
+      (mine ? '' : '<div class="who2">' + esc(chatName(m)) + '</div>') +
+      (m.pic ? '<div class="pic" data-pic="' + esc(m.id) + '">' + (picMem[m.id] ? '<img src="' + picMem[m.id] + '" alt="صورة">' : '⏳') + '</div>' : '') +
+      (m.text ? '<div class="txt">' + esc(m.text) + '</div>' : '') +
+      '<div class="mt">' + clock(m.at) + (m.wait ? " 🕓" : "") + '</div></div></div>';
+  });
+  return h;
+}
+function chatHead(t){
+  if (ui.sel){
+    var n = Object.keys(ui.sel).length;
+    return '<button class="back" data-a="chatCancel" aria-label="إلغاء">✕</button><div class="grow"><h1>محدد ' + n + '</h1><small>دوس على الرسايل اللي عايز تمسحها</small></div>' +
+      iconBtn("trash", "مسح المحدد", "chatDel", "", "red");
+  }
+  return '<button class="back" data-a="go" data-v="staff" aria-label="رجوع">›</button><div class="grow"><h1>شات المشرفين</h1><small>' + esc(t.name) + ' · المشرفين: ' + (t.members || []).length + '</small></div>';
+}
+function chatFoot(){
+  if (ui.sel) return '<div class="cbar tools"><button class="btn light" data-a="chatAll">تحديد الكل</button><button class="btn red" data-a="chatWipe">مسح الشات كله</button></div>';
+  return (ui.attach ? '<div class="attach"><button data-a="chatPhoto" data-v="ccam"><i>📷</i>التقاط صورة</button><button data-a="chatPhoto" data-v="cgal"><i>🖼️</i>من الاستوديو</button></div>' : '') +
+    '<div class="quick">' + QUICK.map(function(q, i){ return '<button data-a="chatQuick" data-v="' + i + '">' + q + '</button>'; }).join("") + '</div>' +
+    '<div class="cbar"><button class="cam" data-a="chatAttach" aria-label="صورة">' + (ui.attach ? "✕" : "📷") + '</button>' +
+    '<input id="cmsg" placeholder="اكتب رسالة..." maxlength="1000" autocomplete="off" enterkeyhint="send" value="' + esc(ui.draft || "") + '">' +
+    '<button class="send" data-a="chatSend" aria-label="ابعت"><svg viewBox="0 0 24 24"><path d="M21 3L2 12l19 9-4-9z"/></svg></button></div>';
+}
+function atBottom(el){ return !el || el.scrollHeight - el.scrollTop - el.clientHeight < 80; }
+function toBottom(el){ if (el) el.scrollTop = el.scrollHeight; }
+function hydrate(){ chat.list.forEach(function(m){ if (m.pic && !picMem[m.id]) loadPic(m.id); }); }
+// بنحدّث الرسايل بس، عشان اللي بيكتب ميتقطعش عليه
+function drawChat(foot){
+  var list = document.getElementById("msgs"), t = trip();
+  if (!list || !t) return;
+  if (ui.sel) Object.keys(ui.sel).forEach(function(k){ if (!chat.list.some(function(m){ return m.id === k; })) delete ui.sel[k]; });
+  var down = atBottom(list), fromEnd = list.scrollHeight - list.scrollTop, older = ui.older;
+  list.innerHTML = chatMsgs();
+  document.getElementById("chead").innerHTML = chatHead(t);
+  if (foot) document.getElementById("cfoot").innerHTML = chatFoot();
+  if (older && chat.loaded){ list.scrollTop = list.scrollHeight - fromEnd; ui.older = false; }
+  else if (down) toBottom(list);
+  hydrate();
+}
+views.chat = function(){
+  var t = trip();
+  if (!t.cloud) return head("شات المشرفين", t.name, "staff") + '<main><div class="card center">الشات للرحلات المشتركة بين المشرفين.</div><button class="btn" data-a="go" data-v="sync">مشاركة الرحلة</button></main>';
+  return '<div class="chatpage"><header id="chead">' + chatHead(t) + '</header><div id="msgs">' + chatMsgs() + '</div><div id="cfoot">' + chatFoot() + '</div></div>';
+};
+function chatOpened(){
+  ensureChat();
+  if (!chat.id) return;
+  var last = chat.list[chat.list.length - 1];
+  if (last){ setMark(chat.id, "seen", last.at); setMark(chat.id, "told", last.at); }
+  document.getElementById("banner").style.display = "none";
+  toBottom(document.getElementById("msgs")); hydrate();
+}
+
+function chatPost(text, pic){
+  ensureChat();
+  if (!chat.id) return toast("الشات لسه بيحمّل، جرّب تاني");
+  if (chat.err) return toast(chat.err);
+  var tid = chat.id, id = "m_" + uid(), who = db.supervisor || "مشرف";
+  var fail = function(e){ toast(e && e.code === "permission-denied" ? "الرسالة متبعتتش: مفيش صلاحية" : "الرسالة متبعتتش"); };
+  if (pic){ savePic(id, pic); chatRef(tid, "pics").doc(id).set({by:user.uid, data:pic})["catch"](fail); }
+  chatRef(tid).doc(id).set({by:user.uid, who:who, text:text, at:Date.now(), pic:!!pic})["catch"](fail);
+  if (!navigator.onLine) toast("مفيش نت. الرسالة هتتبعت لما يرجع، طول ما التطبيق مفتوح");
+  setTimeout(function(){ toBottom(document.getElementById("msgs")); }, 150);
+}
+// بنصغّر الصورة لحد ما تبقى خفيفة على المساحة
+function sendPhoto(file){
+  var url = URL.createObjectURL(file), img = new Image();
+  img.onload = function(){
+    var max = 1100, q = 0.7, data, c = document.createElement("canvas");
+    for (var i = 0; i < 8; i++){
+      var k = Math.min(1, max / Math.max(img.width, img.height));
+      c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+      var g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height);
+      data = c.toDataURL("image/jpeg", q);
+      if (data.length < 160000) break;
+      if (q > 0.5) q -= 0.1; else max = Math.round(max * 0.8);
+    }
+    URL.revokeObjectURL(url);
+    chatPost("", data);
+  };
+  img.onerror = function(){ toast("مقدرتش أفتح الصورة"); URL.revokeObjectURL(url); };
+  img.src = url;
+}
+function removeMsgs(tid, list){
+  return Promise.all(list.map(function(m){
+    forgetPic(m.id);
+    var job = chatRef(tid).doc(m.id)["delete"]();
+    return m.pic ? Promise.all([job, chatRef(tid, "pics").doc(m.id)["delete"]()]) : job;
+  }));
+}
+var chatActions = {
+  chatSend: function(){
+    var i = document.getElementById("cmsg"), v = i ? i.value.trim() : "";
+    if (!v) return;
+    i.value = ""; ui.draft = ""; chatPost(v);
+  },
+  chatQuick: function(n){
+    var i = document.getElementById("cmsg"), v = i ? i.value.trim() : "", q = QUICK[+n];
+    if (i) i.value = ""; ui.draft = "";
+    chatPost(v ? q + ": " + v : q);
+  },
+  chatAttach: function(){ var down = atBottom(document.getElementById("msgs")); ui.attach = !ui.attach; document.getElementById("cfoot").innerHTML = chatFoot(); if (down) toBottom(document.getElementById("msgs")); },
+  chatPhoto: function(input){ var el = document.getElementById(input); el.value = ""; el.click(); ui.attach = false; document.getElementById("cfoot").innerHTML = chatFoot(); },
+  chatOlder: function(){ ui.older = true; chat.n += 50; chat.loaded = false; listenChat(); },
+  chatTap: function(id){
+    if (held){ held = false; return; }
+    if (ui.sel){
+      if (ui.sel[id]) delete ui.sel[id]; else ui.sel[id] = 1;
+      if (!Object.keys(ui.sel).length) ui.sel = null;
+      return drawChat(true);
+    }
+    if (picMem[id]) modal('<img class="zoomed" src="' + picMem[id] + '" alt="صورة"><button class="btn light" data-a="close">إغلاق</button>');
+  },
+  chatCancel: function(){ ui.sel = null; drawChat(true); },
+  chatAll: function(){ chat.list.forEach(function(m){ ui.sel[m.id] = 1; }); drawChat(true); },
+  chatDel: function(){
+    if (!isOwner() || !ui.sel) return;
+    var list = chat.list.filter(function(m){ return ui.sel[m.id]; });
+    if (!list.length) return;
+    ask("تمسح " + list.length + " رسالة من عند الكل؟", function(){
+      if (needOnline()) return;
+      var tid = chat.id; ui.sel = null; drawChat(true);
+      removeMsgs(tid, list)["catch"](syncError);
+    });
+  },
+  chatWipe: function(){
+    if (!isOwner()) return;
+    ask("تمسح الشات كله من عند كل المشرفين؟", function(){
+      if (needOnline()) return;
+      var tid = chat.id; ui.sel = null; drawChat(true);
+      chatRef(tid).get().then(function(q){
+        return removeMsgs(tid, q.docs.map(function(d){ return {id:d.id, pic:!!d.data().pic}; }));
+      }).then(function(){ toast("الشات اتمسح"); }, syncError);
+    });
+  }
+};
+
+// الضغطة المطوّلة: تحديد الرسايل (لصاحب التطبيق بس)
+var hold = null, held = false;
+function endHold(){ if (hold){ clearTimeout(hold.timer); hold = null; } }
+document.addEventListener("pointerdown", function(e){
+  held = false; endHold();
+  var row = e.target.closest && e.target.closest(".mrow");
+  if (!row || ui.sel || !isOwner()) return;
+  hold = {x:e.clientX, y:e.clientY, timer:setTimeout(function(){
+    held = true; hold = null; ui.sel = {}; ui.sel[row.getAttribute("data-v")] = 1; ui.attach = false;
+    if (document.activeElement) document.activeElement.blur();
+    try { if (navigator.vibrate) navigator.vibrate(40); } catch(x){}
+    drawChat(true);
+  }, 500)};
+});
+document.addEventListener("pointermove", function(e){ if (hold && (Math.abs(e.clientX - hold.x) > 10 || Math.abs(e.clientY - hold.y) > 10)) endHold(); });
+document.addEventListener("pointerup", endHold);
+document.addEventListener("pointercancel", endHold);
+document.addEventListener("contextmenu", function(e){ if (e.target.closest(".mrow")) e.preventDefault(); });
+document.addEventListener("visibilitychange", function(){ if (!document.hidden && chatOpen() && chat.id && user) chatArrived(); });
+// زرار الإرسال والردود السريعة ميقفلوش الكيبورد
+document.addEventListener("mousedown", function(e){ if (e.target.closest && e.target.closest("[data-a=chatSend],[data-a=chatQuick]")) e.preventDefault(); });
+document.addEventListener("keydown", function(e){ if (e.key === "Enter" && e.target.id === "cmsg") chatActions.chatSend(); });
+document.addEventListener("focusin", function(e){ if (e.target.id === "cmsg") setTimeout(function(){ toBottom(document.getElementById("msgs")); }, 300); });
+
+Object.assign(actions, cloudActions, ownerActions, chatActions);
 load();
 if (!flag(SEENKEY) && db.trips.some(function(t){ return t.cloud; })) flag(SEENKEY, String(Date.now()));
 // التطبيق يبدأ من الرئيسية دايماً، حتى لو الأيقونة محفوظة على صفحة تانية
@@ -2039,7 +2383,7 @@ function checkUpdate(){
 function keep(text, headers){
   if (!window.caches) return Promise.resolve();
   return caches.keys().then(function(keys){
-    return Promise.all(keys.map(function(k){
+    return Promise.all(keys.filter(function(k){ return k !== "ishraf-pics"; }).map(function(k){
       return caches.open(k).then(function(c){ return c.put("index.html", new Response(text, {headers:headers})); });
     }));
   })["catch"](function(){});
@@ -2059,7 +2403,7 @@ setTimeout(checkUpdate, 5000);
 // الأيفون محتاج السطر ده عشان حركة الضغط تشتغل
 document.addEventListener("touchstart", function(){}, {passive:true});
 // رسالة بتظهر مرة واحدة بعد كل تحديث مهم (غيّر الرقم والنص)
-var NEWS = {id:"9", text:"وصلك تحديث جديد للتطبيق ✅"};
+var NEWS = {id:"10", text:"جديد: شات المشرفين 💬 هتلاقيه جوه «المشرفين»"};
 if (flag("ishraf_news_v1") !== NEWS.id){
   modal('<b class="center">🔔 ' + esc(NEWS.text) + '</b><button class="btn" data-a="newsOk">تمام</button>');
 }
