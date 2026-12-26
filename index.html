@@ -435,7 +435,7 @@ button:active,button.pressed{scale:.9;filter:brightness(.82);transition-duration
 <script>
 "use strict";
 var KEY = "ishraf_v1";
-var VERSION = 34; // زوّده مع كل تحديث
+var VERSION = 35; // زوّده مع كل تحديث
 var OWNKEY = "ishraf_owner_v1";
 var STAGES = [["bus","ركوب الباص من مصر"],["eg","مطار القاهرة (الذهاب)"],["sa","مطار السعودية (الذهاب)"],["hotel","فندق السعودية"],["haram","مكان التجمع في الحرم"],["mazarat","مزارات مكة"],["nabawi","المسجد النبوي"],["rawda","الروضة الشريفة"],["sa_back","مطار السعودية (العودة)"],["eg_back","مطار القاهرة (العودة)"]];
 var ROOMS = {4:"رباعي", 3:"ثلاثي", 2:"ثنائي", 1:"فردي"};
@@ -1884,9 +1884,10 @@ function publishTrip(t){
     .then(function(){ delete publishing[t.id]; toast("اترفعت"); scheduleSync(); refresh(); })
     ["catch"](function(e){ delete publishing[t.id]; t.cloud = false; delete t.code; delete t.owner; persist(); syncError(e); refresh(); });
 }
+// مفيش رحلات على الموبايل بس: أي رحلة بتترفع على طول
 var autoTried = {};
 function autoPublish(){
-  if (!user || !fs || isOwner() || !can("trip") || !navigator.onLine) return;
+  if (!user || !fs || !can("trip") || !navigator.onLine) return;
   db.trips.forEach(function(t){
     // t.owner فاضي = عمرها ما اترفعت (اللي اتمسحت من السيرفر متترفعش تاني)
     if (t.cloud || t.owner || t.uid !== user.uid || autoTried[t.id]) return;
@@ -1987,6 +1988,7 @@ var actions = {
     if (!val("name")) return toast("اكتب اسم العمرة");
     var d = num(val("d")), m = num(val("m")), y = num(val("y"));
     if (d < 1 || d > 31 || m < 1 || m > 12 || y < 1000) return toast("راجع التاريخ");
+    if (!was && needOnline()) return;
     var t = db.trips.filter(function(x){ return x.id === id; })[0], before = t ? stable(metaOf(t)) : "";
     if (!t){ var co = (trip() && trip().company) || db.company; t = {company:co || undefined, id:uid(), uid:user ? user.uid : db.account, pilgrims:[], checks:{}, stages:defaultStages(), rooms:{makkah:[],madinah:[]}}; db.trips.push(t); }
     t.name = val("name"); t.d = d; t.m = m; t.y = y;
