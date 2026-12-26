@@ -333,6 +333,13 @@ body.hub,body.chat{padding-bottom:0}
 .dark .who2{color:#F3D99A}
 .dark #cfoot{background:#232528;border-top-color:#3A3E44}
 .dark .cbar .send{background:#E9C97A;color:#14503C}
+.sos-row{display:flex;align-items:center;gap:12px;width:100%;min-height:68px;border:2px solid #fff;background:#fff;border-radius:16px;padding:10px 14px;text-align:right;text-decoration:none;color:inherit;flex:none}
+.sos-row .sn{flex:1;min-width:0;display:flex;flex-direction:column}
+.sos-row b{font-size:14px}
+.sos-row bdi{font-size:24px;font-weight:bold;color:#14503C;align-self:flex-start;direction:ltr}
+.sos-row i{flex:none;width:46px;height:46px;border-radius:50%;background:#14503C;color:#fff;display:flex;align-items:center;justify-content:center}
+.sos-row:active{transform:scale(.97);filter:brightness(.9)}
+.dark .sos-row{background:#2A2D31;border-color:#2A2D31;color:#F1EDE2}.dark .sos-row bdi{color:#F3D99A}.dark .sos-row i{background:#1B6B50}
 #update{position:fixed;inset:0;z-index:99;background:rgba(8,34,26,.88);display:flex;align-items:center;justify-content:center;padding:24px;touch-action:none}
 #update>div{width:100%;max-width:340px;background:#fff;color:#14201B;border-radius:22px;padding:26px 22px;text-align:center;box-shadow:0 18px 50px rgba(0,0,0,.4)}
 #update i{display:flex;align-items:center;justify-content:center;width:72px;height:72px;margin:0 auto;border-radius:50%;background:#FBF0CF;font-style:normal;font-size:34px}
@@ -435,7 +442,7 @@ button:active,button.pressed{scale:.9;filter:brightness(.82);transition-duration
 <script>
 "use strict";
 var KEY = "ishraf_v1";
-var VERSION = 36; // زوّده مع كل تحديث
+var VERSION = 37; // زوّده مع كل تحديث
 var OWNKEY = "ishraf_owner_v1";
 var STAGES = [["bus","ركوب الباص من مصر"],["eg","مطار القاهرة (الذهاب)"],["sa","مطار السعودية (الذهاب)"],["hotel","فندق السعودية"],["haram","مكان التجمع في الحرم"],["mazarat","مزارات مكة"],["nabawi","المسجد النبوي"],["rawda","الروضة الشريفة"],["sa_back","مطار السعودية (العودة)"],["eg_back","مطار القاهرة (العودة)"]];
 var ROOMS = {4:"رباعي", 3:"ثلاثي", 2:"ثنائي", 1:"فردي"};
@@ -500,6 +507,7 @@ function avatar(p, size, nozoom){
   return '<span class="' + cls + '">' + esc(String(p.name || "؟").trim().charAt(0)) + '</span>';
 }
 var ICONS = {
+  phone:'<path d="M5 3h4l2 5-2.5 1.5a11 11 0 0 0 6 6L16 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 5a2 2 0 0 1 2-2z"/>',
   chat:'<path d="M21 11.5a8.5 8.5 0 0 1-12.6 7.4L3 21l2.1-5.4A8.5 8.5 0 1 1 21 11.5z"/><path d="M8.5 11.5h.01M12.5 11.5h.01M16.5 11.5h.01"/>',
   mic:'<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>',
   play:'<path d="M7 4l13 8-13 8z" fill="currentColor"/>',
@@ -953,7 +961,8 @@ views.staff = function(){
   return '<div class="hubpage">' + head("المشرفين", t.name, "home") + '<main>' +
     big("chat", "chat", "الشات", n ? "رسايل جديدة: " + n : "كلّم المشرفين", n, "#DCEFE5", "#14503C") +
     big("team", "users", "المشرفين", "على الرحلة: " + c, 0, "#FCEBD7", "#B45A00") +
-    big("complaints", "complain", "الشكاوى", k ? "شكاوى جديدة: " + k : "شكاوى المشرفين", k, "#FBE3E1", "#B3261E") + '</main></div>' + nav("home");
+    big("complaints", "complain", "الشكاوى", k ? "شكاوى جديدة: " + k : "شكاوى المشرفين", k, "#FBE3E1", "#B3261E") +
+    big("sos", "phone", "أرقام الطوارئ", "مصر والسعودية", 0, "#E0ECFA", "#1F5A99") + '</main></div>' + nav("home");
 };
 // ===== شكاوى المشرفين: كل المشرفين بيشوفوها ويكتبوا، والمسح لصاحب التطبيق =====
 var CMPSEEN = "ishraf_cmp_seen_v1_";
@@ -1084,7 +1093,7 @@ function readPhoto(file){
 function render(){
   var h = location.hash.slice(1).split("/"), name = views[h[0]] ? h[0] : "home";
   if (locked()){ document.body.className = ""; document.getElementById("banner").style.display = "none"; var g = gate(); if (g.indexOf('class="splash"') < 0 || !document.querySelector(".splash")) document.getElementById("app").innerHTML = g; return; }
-  if (!trip() && ["pilgrims","view","edit","stages","check","rooms","staff","team","chat","complaints"].indexOf(name) > -1){ toast(can("trip") ? "سجّل عمرة الأول" : "انضم لرحلة الأول"); name = can("trip") ? "trip" : "sync"; h = [name, "new"]; }
+  if (!trip() && ["pilgrims","view","edit","stages","check","rooms","staff","team","chat","complaints","sos"].indexOf(name) > -1){ toast(can("trip") ? "سجّل عمرة الأول" : "انضم لرحلة الأول"); name = can("trip") ? "trip" : "sync"; h = [name, "new"]; }
   document.body.className = name === "home" ? "home" : name === "staff" ? "hub" : name === "chat" ? "chat" : "";
   ensureChat();
   document.getElementById("app").innerHTML = views[name](h[1]);
@@ -2911,7 +2920,37 @@ var bkActions = {
   bkPick: function(){ if (!acc.owner) return; var i = document.getElementById("bkfile"); i.value = ""; i.click(); }
 };
 
-Object.assign(actions, bkActions, cloudActions, ownerActions, chatActions, cmpActions);
+// ===== أرقام الطوارئ: ثابتة جوه التطبيق وبتفتح من غير نت =====
+var SOSKEY = "ishraf_sos_v1";
+// [الرقم اللي بيظهر، بتاع إيه، الرقم اللي بيتطلب]
+var SOS = {
+  sa:{name:"🇸🇦 السعودية", note:"الأرقام القصيرة شغالة من جوه السعودية. السفارة والقنصلية بيتطلبوا بمفتاح السعودية فيشتغلوا من الخط المصري كمان.", list:[
+    ["911","الطوارئ الموحد (أي حالة طارئة)"], ["997","الإسعاف"], ["999","الشرطة"], ["998","الدفاع المدني (الحريق والإنقاذ)"],
+    ["1966","العناية بالحجاج والمعتمرين (وزارة الحج والعمرة)"], ["937","وزارة الصحة (استشارات طبية)"], ["993","المرور (حوادث جوه المدينة)"], ["996","أمن الطرق (حوادث السفر)"],
+    ["0500054094","طوارئ القنصلية المصرية بجدة","+966500054094"], ["0567887376","طوارئ السفارة المصرية بالرياض","+966567887376"]]},
+  eg:{name:"🇪🇬 مصر", note:"الأرقام دي شغالة من جوه مصر.", list:[
+    ["122","شرطة النجدة"], ["123","الإسعاف"], ["180","المطافي (الحماية المدنية)"], ["126","شرطة السياحة"], ["128","المرور"], ["105","وزارة الصحة"]]}
+};
+function sosPage(){
+  var k = SOS[flag(SOSKEY)] ? flag(SOSKEY) : "sa", c = SOS[k];
+  return head("أرقام الطوارئ", "دوس على الرقم عشان تتصل", "staff") + '<main><div class="grid2">' + ["sa","eg"].map(function(x){
+      return '<button class="btn ' + (x === k ? "gold" : "light") + '" data-a="sosTab" data-v="' + x + '" aria-pressed="' + (x === k) + '">' + SOS[x].name + '</button>';
+    }).join("") + '</div>' + c.list.map(function(n){
+      var num = n[2] || n[0], inner = '<span class="sn"><b>' + n[1] + '</b><bdi>' + n[0] + '</bdi></span><i>' + ic("phone") + '</i>';
+      // جوه تطبيق الأندرويد الاتصال بيعدّي من ملف Java
+      return inApp() ? '<button class="sos-row" data-a="copyDial" data-v="' + num + '">' + inner + '</button>' : '<a class="sos-row" href="tel:' + num + '">' + inner + '</a>';
+    }).join("") + '<div class="muted center">' + c.note + '</div></main>' + nav("home");
+}
+var sosActions = {
+  sosTab: function(v){ flag(SOSKEY, v); render(); },
+  copyDial: function(n){
+    if (window.Android && window.Android.dial && window.Android.dial(n)) return;
+    copyText(n); toast("الرقم اتنسخ. ثبّت APK الجديد عشان الاتصال يشتغل بدوسة");
+  }
+};
+views.sos = sosPage;
+
+Object.assign(actions, sosActions, bkActions, cloudActions, ownerActions, chatActions, cmpActions);
 load();
 if (!flag(SEENKEY) && db.trips.some(function(t){ return t.cloud; })) flag(SEENKEY, String(Date.now()));
 // التطبيق يبدأ من الرئيسية دايماً، حتى لو الأيقونة محفوظة على صفحة تانية
