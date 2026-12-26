@@ -304,6 +304,18 @@ body.hub,body.chat{padding-bottom:0}
 .cbar input{flex:1;min-width:0;border-radius:22px;padding:8px 16px}
 .cbar .cam,.cbar .send{flex:none;width:46px;height:46px;border:0;border-radius:50%;background:#E2E8E5;font-size:20px}
 .cbar .send{background:#14503C;color:#fff;display:flex;align-items:center;justify-content:center}
+.cbar .send svg.ic{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2}
+.vmsg{display:flex;align-items:center;gap:10px;width:200px;max-width:100%;padding:2px 0}
+.vmsg .vbtn{flex:none;width:38px;height:38px;border:0;border-radius:50%;background:#14503C;color:#fff;display:flex;align-items:center;justify-content:center;padding:0;font-size:16px}
+.vmsg .vbtn svg.ic{width:18px;height:18px}
+.vbar{flex:1;height:5px;border-radius:3px;background:rgba(127,127,127,.35);overflow:hidden}
+.vbar b{display:block;height:100%;background:currentColor}
+.vmsg small{flex:none;font-size:12px;opacity:.8;direction:ltr}
+.mine .vmsg .vbtn{background:rgba(127,127,127,.3);color:inherit}
+.recbar{flex:1;display:flex;align-items:center;justify-content:center;gap:8px;font-weight:700;direction:rtl}
+.recbar i{width:10px;height:10px;border-radius:50%;background:#D93025;animation:recb 1s infinite}
+.recbar.done i{animation:none}
+@keyframes recb{50%{opacity:.2}}
 .send svg{width:22px;height:22px;fill:currentColor}
 .tools .btn{flex:1}
 .attach{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:10px 10px 0}
@@ -420,7 +432,7 @@ button:active,button.pressed{scale:.9;filter:brightness(.82);transition-duration
 <script>
 "use strict";
 var KEY = "ishraf_v1";
-var VERSION = 26; // زوّده مع كل تحديث
+var VERSION = 27; // زوّده مع كل تحديث
 var OWNKEY = "ishraf_owner_v1";
 var STAGES = [["bus","ركوب الباص من مصر"],["eg","مطار القاهرة (الذهاب)"],["sa","مطار السعودية (الذهاب)"],["hotel","فندق السعودية"],["haram","مكان التجمع في الحرم"],["mazarat","مزارات مكة"],["nabawi","المسجد النبوي"],["rawda","الروضة الشريفة"],["sa_back","مطار السعودية (العودة)"],["eg_back","مطار القاهرة (العودة)"]];
 var ROOMS = {4:"رباعي", 3:"ثلاثي", 2:"ثنائي", 1:"فردي"};
@@ -486,6 +498,9 @@ function avatar(p, size, nozoom){
 }
 var ICONS = {
   chat:'<path d="M21 11.5a8.5 8.5 0 0 1-12.6 7.4L3 21l2.1-5.4A8.5 8.5 0 1 1 21 11.5z"/><path d="M8.5 11.5h.01M12.5 11.5h.01M16.5 11.5h.01"/>',
+  mic:'<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>',
+  play:'<path d="M7 4l13 8-13 8z" fill="currentColor"/>',
+  pause:'<path d="M8 5v14M16 5v14"/>',
   tick:'<path d="M5 13l4 4L19 7"/>',
   ticks:'<path d="M2 13l4 4L16 7M11 16l1 1L22 7"/>',
   book:'<path d="M12 6C9 4 5 4 3 5v14c2-1 6-1 9 1 3-2 7-2 9-1V5c-2-1-6-1-9 1zM12 6v14"/>',
@@ -1177,7 +1192,7 @@ setInterval(showPresence, 15000);
 document.addEventListener("visibilitychange", function(){ beat(!document.hidden); });
 window.addEventListener("online", function(){ beat(true); showPresence(); });
 window.addEventListener("offline", showPresence);
-function drop(id){ if (chat.id === id) stopChat(); if (subs[id]){ subs[id].stop(); delete subs[id]; } delete sh[id]; saveShadow(); }
+function drop(id){ if (chat.id === id) stopChat(); flag("ishraf_chatc_v1_" + id, null); if (subs[id]){ subs[id].stop(); delete subs[id]; } delete sh[id]; saveShadow(); }
 function startSync(){
   unTrips = fs.collection("trips").where("members", "array-contains", user.uid).onSnapshot({includeMetadataChanges:true}, function(q){
     if (q.metadata.fromCache) return;
@@ -1532,7 +1547,7 @@ function kick(uid){
   if (!byId(db.current)) db.current = db.trips.length ? db.trips[0].id : null;
   sh = {}; nt = {}; persist(); saveShadow(); saveNotes();
   try { localStorage.removeItem(stashKey(uid)); } catch(e){}
-  flag(OKKEY, null); flag(LOCKKEY, null);
+  flag(OKKEY, null); flag(LOCKKEY, null); cacheClear();
   document.getElementById("banner").style.display = "none";
   firebase.auth().signOut(); closeModal(); go("home"); toast("الحساب ده موقوف");
 }
@@ -1738,7 +1753,7 @@ function signOutAndClear(){
     localStorage.setItem(stashKey(id), data);
   } catch(e){ persist(); saveShadow(); saveNotes(); toast("المساحة مش كفاية، متسجلش خروج"); user = firebase.auth().currentUser; startSync(); return; }
   db = {trips:[], current:null}; sh = {}; nt = {}; ui.q = ""; ui.rq = ""; ui.city = "makkah";
-  flag(OKKEY, null); flag(LOCKKEY, null);
+  flag(OKKEY, null); flag(LOCKKEY, null); cacheClear();
   persist(); document.getElementById("banner").style.display = "none";
   firebase.auth().signOut(); go("home");
 }
@@ -2080,7 +2095,7 @@ document.addEventListener("input", function(e){
   var clean = {phone:cleanPhone, passport:cleanPassport, rno:cleanRoom}[e.target.id];
   if (clean){ var v = clean(e.target.value); if (v !== e.target.value) e.target.value = v; }
   if (ui.nf[e.target.id] !== undefined) ui.nf[e.target.id] = e.target.value;
-  if (e.target.id === "cmsg") ui.draft = e.target.value;
+  if (e.target.id === "cmsg"){ ui.draft = e.target.value; paintSend(); }
   if (e.target.id === "rq"){ ui.rq = e.target.value; document.getElementById("rlist").innerHTML = roomSearch(); }
   if (e.target.id === "q"){ ui.q = e.target.value.trim(); document.getElementById("list").innerHTML = pilgrimList(); }
 });
@@ -2092,13 +2107,19 @@ document.addEventListener("change", function(e){
   if (e.target.id === "cam" || e.target.id === "gal") readPhoto(f);
   if (e.target.id === "ccam" || e.target.id === "cgal") sendPhoto(f);
 });
-window.addEventListener("hashchange", function(){ closeModal(); ui.sel = null; ui.rx = null; ui.attach = false; ui.older = false; ui.newAcc = false; ui.missing = false; ui.menu = ""; render(); window.scrollTo(0,0); });
+window.addEventListener("hashchange", function(){ cancelRec(); stopVoice(); closeModal(); ui.sel = null; ui.rx = null; ui.attach = false; ui.older = false; ui.newAcc = false; ui.missing = false; ui.menu = ""; render(); window.scrollTo(0,0); });
 // ===== شات المشرفين =====
 // الرسايل في chat والصور في pics لوحدها: الصورة بتتحمل مرة واحدة وتتحفظ على الموبايل
 var CHATSEEN = "ishraf_chat_seen_v1", PICS = "ishraf-pics";
 var chat = {id:null, stop:null, n:50, list:[], loaded:false, err:""};
 var picMem = {}, picBusy = {};
 var QUICK = ["✅ كله تمام", "⚠️ فيه مشكلة", "📍 وصلنا", "⏳ مستنيين"];
+function myId(){ return user ? user.uid : db.account || ""; }
+// آخر 30 رسالة محفوظين على الموبايل عشان يظهروا فوراً
+var CHATC = "ishraf_chatc_v1_";
+function cacheGet(id){ try { var a = JSON.parse(flag(CHATC + id) || "[]"); return Array.isArray(a) ? a : []; } catch(e){ return []; } }
+function cacheSet(id, list){ flag(CHATC + id, JSON.stringify(list.filter(function(m){ return !m.wait; }).slice(-30))); }
+function cacheClear(){ try { Object.keys(localStorage).forEach(function(k){ if (k.indexOf(CHATC) === 0) localStorage.removeItem(k); }); } catch(e){} }
 function chatRef(id, c){ return tripRef(id).collection(c || "chat"); }
 function chatMarks(){ try { return JSON.parse(flag(CHATSEEN) || "{}"); } catch(e){ return {}; } }
 function setMark(id, k, at){ var m = chatMarks(), x = m[id] || (m[id] = {}); if (at > (x[k] || 0)){ x[k] = at; flag(CHATSEEN, JSON.stringify(m)); } }
@@ -2109,6 +2130,7 @@ function chatUnread(){
 }
 function stopChat(){
   ui.rx = null;
+  cancelRec(); stopVoice();
   if (chat.stop) chat.stop();
   chat = {id:null, stop:null, n:50, list:[], loaded:false, err:""}; ui.sel = null;
 }
@@ -2122,18 +2144,22 @@ function ensureChat(){
 function listenChat(){
   var box = chat;
   if (box.stop) box.stop();
+  if (!box.list.length) box.list = cacheGet(box.id);
   box.stop = chatRef(box.id).orderBy("at", "desc").limit(box.n).onSnapshot({includeMetadataChanges:true}, function(q){
     if (box !== chat) return;
     var list = [];
     q.forEach(function(d){
       var x = d.data();
-      list.push({id:d.id, by:x.by, who:x.who, text:x.text || "", at:x.at, pic:!!x.pic, wait:!!(d.metadata && d.metadata.hasPendingWrites)});
+      list.push({id:d.id, by:x.by, who:x.who, text:x.text || "", at:x.at, pic:!!x.pic, voice:+x.voice || 0, parts:+x.parts || 0, wait:!!(d.metadata && d.metadata.hasPendingWrites)});
     });
     if (q.metadata && q.metadata.fromCache){
       if (!list.length || (!box.loaded && !list.some(function(m){ return m.wait; }))) return;
+      // لسه مفيش رد من السيرفر: بنضيف على المحفوظ من غير ما نمسحه
+      if (!box.loaded) list = box.list.filter(function(o){ return !list.some(function(m){ return m.id === o.id; }); }).concat(list);
     } else box.loaded = true;
     list.sort(function(a,b){ return a.at - b.at; });
     box.list = list; box.err = "";
+    if (box.loaded) cacheSet(box.id, list);
     chatArrived();
   }, function(e){
     if (box !== chat) return;
@@ -2158,19 +2184,19 @@ function markRead(){
 // علامة: اتبعتت. علامتين: فيه حد قراها. علامتين أزرق: كل المشرفين قروها
 function ticks(m){
   if (m.wait) return " 🕓";
-  var t = byId(chat.id), others = ((t && t.members) || []).filter(function(u){ return u !== user.uid; });
+  var t = byId(chat.id), others = ((t && t.members) || []).filter(function(u){ return u !== myId(); });
   var n = others.filter(function(u){ return (waOf(u).read || 0) >= m.at; }).length;
   var all = n && n === others.length;
   return '<span class="tk' + (all ? " all" : "") + '" aria-label="' + (all ? "الكل قراها" : n ? "اتقرت" : "اتبعتت") + '">' + ic(n ? "ticks" : "tick") + '</span>';
 }
 function myReact(id){
   if (chat.mine && chat.mine[id] !== undefined) return chat.mine[id];
-  return (waOf(user.uid).rx || {})[id] || "";
+  return (waOf(myId()).rx || {})[id] || "";
 }
 function reactPill(m){
   var t = byId(chat.id), count = {}, total = 0;
   ((t && t.members) || []).forEach(function(u){
-    var r = u === user.uid ? myReact(m.id) : (waOf(u).rx || {})[m.id];
+    var r = u === myId() ? myReact(m.id) : (waOf(u).rx || {})[m.id];
     if (REACTS.indexOf(r) > -1){ count[r] = (count[r] || 0) + 1; total++; }
   });
   if (!total) return "";
@@ -2195,7 +2221,7 @@ function chatName(m){
 }
 function chatBanner(m){
   var b = document.getElementById("banner");
-  b.innerHTML = '<div data-a="go" data-v="chat"><b>💬 ' + esc(chatName(m)) + '</b><br>' + esc(m.text || "📷 صورة") + '</div>';
+  b.innerHTML = '<div data-a="go" data-v="chat"><b>💬 ' + esc(chatName(m)) + '</b><br>' + esc(m.text || (m.voice ? "🎤 رسالة صوتية" : "📷 صورة")) + '</div>';
   b.style.display = "block";
   clearTimeout(b.timer); b.timer = setTimeout(function(){ b.style.display = "none"; }, 6000);
   try { if (navigator.vibrate) navigator.vibrate([80, 60, 80]); } catch(e){}
@@ -2235,11 +2261,12 @@ function dayName(at){
   return d.getDate() + "/" + (d.getMonth() + 1) + "/" + d.getFullYear();
 }
 function chatMsgs(){
+  var t = trip(), msgs = chat.id ? chat.list : t ? cacheGet(t.id) : [];
   if (chat.err) return '<div class="cnote">' + esc(chat.err) + '</div>';
-  if (!chat.list.length) return '<div class="cnote">' + (chat.loaded ? "مفيش رسايل لسه. ابدأ إنت 👋" : "بيحمّل الرسايل...") + '</div>';
-  var me = user ? user.uid : "", day = "", h = "";
-  if (chat.list.length >= chat.n) h += '<button class="cday" data-a="chatOlder">عرض الرسايل الأقدم ↑</button>';
-  chat.list.forEach(function(m){
+  if (!msgs.length) return '<div class="cnote">' + (chat.loaded ? "مفيش رسايل لسه. ابدأ إنت 👋" : "بيحمّل الرسايل...") + '</div>';
+  var me = myId(), day = "", h = "";
+  if (chat.id && chat.list.length >= chat.n) h += '<button class="cday" data-a="chatOlder">عرض الرسايل الأقدم ↑</button>';
+  msgs.forEach(function(m){
     var d = dayName(m.at), mine = m.by === me, on = ui.sel && ui.sel[m.id];
     if (d !== day){ day = d; h += '<div class="cday">' + d + '</div>'; }
     h += '<div class="mrow' + (mine ? " mine" : "") + (on ? " on" : "") + '" data-a="chatTap" data-v="' + esc(m.id) + '">' +
@@ -2248,6 +2275,7 @@ function chatMsgs(){
       '<div class="msg' + (m.text.indexOf("⚠️") === 0 ? " sos" : "") + '">' +
       (mine ? '' : '<div class="who2">' + esc(chatName(m)) + '</div>') +
       (m.pic ? '<div class="pic" data-pic="' + esc(m.id) + '">' + (picMem[m.id] ? '<img src="' + picMem[m.id] + '" alt="صورة">' : '⏳') + '</div>' : '') +
+      (m.voice ? voiceHtml(m) : '') +
       (m.text ? '<div class="txt">' + esc(m.text) + '</div>' : '') +
       '<div class="mt">' + clock(m.at) + (mine ? ticks(m) : "") + '</div></div>' + reactPill(m) + '</div></div>';
   });
@@ -2261,17 +2289,22 @@ function chatHead(t){
   }
   return '<button class="back" data-a="go" data-v="staff" aria-label="رجوع">›</button><div class="grow"><h1>شات المشرفين</h1><small>' + esc(t.name) + ' · المشرفين: ' + (t.members || []).length + '</small></div>';
 }
+function sendIcon(){ return String(ui.draft || "").trim() ? '<svg viewBox="0 0 24 24"><path d="M21 3L2 12l19 9-4-9z"/></svg>' : ic("mic"); }
+function paintSend(){ var b = document.getElementById("csend"); if (!b) return; b.innerHTML = sendIcon(); b.setAttribute("aria-label", String(ui.draft || "").trim() ? "ابعت" : "سجّل فويس"); }
 function chatFoot(){
+  if (rec && !ui.sel) return '<div class="cbar"><button class="cam" data-a="chatRecCancel" aria-label="إلغاء التسجيل">' + ic("trash") + '</button>' +
+    '<div class="recbar' + (rec.done ? " done" : "") + '"><i></i><span id="rtime">' + recText() + '</span></div>' +
+    '<button class="send" data-a="chatRecSend" aria-label="ابعت الفويس"><svg viewBox="0 0 24 24"><path d="M21 3L2 12l19 9-4-9z"/></svg></button></div>';
   if (ui.sel) return '<div class="cbar tools"><button class="btn light" data-a="chatAll">تحديد الكل</button><button class="btn red" data-a="chatWipe">مسح الشات كله</button></div>';
   return (ui.attach ? '<div class="attach"><button data-a="chatPhoto" data-v="ccam"><i>📷</i>التقاط صورة</button><button data-a="chatPhoto" data-v="cgal"><i>🖼️</i>من الاستوديو</button></div>' : '') +
     '<div class="quick">' + QUICK.map(function(q, i){ return '<button data-a="chatQuick" data-v="' + i + '">' + q + '</button>'; }).join("") + '</div>' +
     '<div class="cbar"><button class="cam" data-a="chatAttach" aria-label="صورة">' + (ui.attach ? "✕" : "📷") + '</button>' +
     '<input id="cmsg" placeholder="اكتب رسالة..." maxlength="1000" autocomplete="off" enterkeyhint="send" value="' + esc(ui.draft || "") + '">' +
-    '<button class="send" data-a="chatSend" aria-label="ابعت"><svg viewBox="0 0 24 24"><path d="M21 3L2 12l19 9-4-9z"/></svg></button></div>';
+    '<button class="send" id="csend" data-a="chatSend" aria-label="' + (String(ui.draft || "").trim() ? "ابعت" : "سجّل فويس") + '">' + sendIcon() + '</button></div>';
 }
 function atBottom(el){ return !el || el.scrollHeight - el.scrollTop - el.clientHeight < 80; }
 function toBottom(el){ if (el) el.scrollTop = el.scrollHeight; }
-function hydrate(){ chat.list.forEach(function(m){ if (m.pic && !picMem[m.id]) loadPic(m.id); }); }
+function hydrate(){ chat.list.forEach(function(m){ if (m.pic && !picMem[m.id]) loadPic(m.id); if (m.voice && !voiceMem[m.id]) loadVoice(m); }); }
 // بنحدّث الرسايل بس، عشان اللي بيكتب ميتقطعش عليه
 function drawChat(foot){
   var list = document.getElementById("msgs"), t = trip();
@@ -2292,7 +2325,7 @@ views.chat = function(){
 };
 function chatOpened(){
   ensureChat();
-  if (!chat.id) return;
+  if (!chat.id) return toBottom(document.getElementById("msgs"));
   var last = chat.list[chat.list.length - 1];
   if (last){ setMark(chat.id, "seen", last.at); setMark(chat.id, "told", last.at); }
   document.getElementById("banner").style.display = "none";
@@ -2329,27 +2362,161 @@ function sendPhoto(file){
   img.onerror = function(){ toast("مقدرتش أفتح الصورة"); URL.revokeObjectURL(url); };
   img.src = url;
 }
+// ===== الرسايل الصوتية: بتتخزن في pics زي الصور، ولو كبيرة بتتقسم =====
+var voiceMem = {}, voiceBusy = {}, rec = null, au = null, auId = "", PART = 240000, MAXSEC = 60;
+function partId(id, i){ return i ? id + "_" + i : id; }
+function goodVoice(d){ return /^data:audio\/(webm|mp4)(;codecs=[\w.,"-]+)?;base64,[A-Za-z0-9+\/=]+$/.test(d || ""); }
+function keepVoice(id, data){
+  voiceMem[id] = data;
+  if (window.caches) caches.open(PICS).then(function(c){ return c.put("chatvoice/" + id, new Response(data)); })["catch"](function(){});
+}
+function forgetVoice(id){
+  delete voiceMem[id]; if (auId === id) stopVoice();
+  if (window.caches) caches.open(PICS).then(function(c){ return c["delete"]("chatvoice/" + id); })["catch"](function(){});
+}
+function loadVoice(m){
+  var id = m.id, tid = chat.id;
+  if (voiceMem[id] || voiceBusy[id] || !tid) return;
+  voiceBusy[id] = 1;
+  var local = window.caches ? caches.open(PICS).then(function(c){ return c.match("chatvoice/" + id); }).then(function(r){ return r ? r.text() : null; })["catch"](function(){ return null; }) : Promise.resolve(null);
+  local.then(function(data){
+    if (goodVoice(data)){ voiceMem[id] = data; return; }
+    var jobs = [];
+    for (var i = 0; i < Math.min(m.parts || 1, 8); i++) jobs.push(chatRef(tid, "pics").doc(partId(id, i)).get());
+    return Promise.all(jobs).then(function(docs){
+      var all = docs.map(function(d){ return d.exists ? d.data().data : ""; }).join("");
+      if (goodVoice(all)) keepVoice(id, all);
+    });
+  }).then(function(){ delete voiceBusy[id]; paintVoice(id); }, function(){ delete voiceBusy[id]; });
+}
+function mmss(s){ s = Math.max(0, Math.floor(s)); return Math.floor(s / 60) + ":" + ("0" + s % 60).slice(-2); }
+function voiceIn(id, sec){
+  var mine = auId === id && au, playing = mine && !au.paused, at = mine ? au.currentTime : 0;
+  return '<button class="vbtn" data-a="chatPlay" data-v="' + esc(id) + '" aria-label="' + (playing ? "إيقاف" : "تشغيل") + '">' + (voiceMem[id] ? ic(playing ? "pause" : "play") : "⏳") + '</button>' +
+    '<span class="vbar"><b style="width:' + Math.min(100, at / (sec || 1) * 100) + '%"></b></span><small>' + mmss(at ? at : sec) + '</small>';
+}
+function voiceHtml(m){ return '<div class="vmsg" data-voice="' + esc(m.id) + '" data-sec="' + m.voice + '">' + voiceIn(m.id, m.voice) + '</div>'; }
+function paintVoice(id){
+  var el = document.querySelector('[data-voice="' + id + '"]'); if (!el) return;
+  var sec = +el.getAttribute("data-sec"), playing = auId === id && au && !au.paused, at = auId === id && au ? au.currentTime : 0;
+  var b = el.querySelector(".vbtn"), key = !voiceMem[id] ? "w" : playing ? "s" : "p";
+  // الزرار بيتغير بس لما حالته تتغير عشان الضغطة متضيعش
+  if (b.getAttribute("data-k") !== key){ b.setAttribute("data-k", key); b.innerHTML = key === "w" ? "⏳" : ic(playing ? "pause" : "play"); }
+  el.querySelector(".vbar b").style.width = Math.min(100, at / (sec || 1) * 100) + "%";
+  el.querySelector("small").textContent = mmss(at ? at : sec);
+}
+function stopVoice(){ if (au){ var id = auId; au.pause(); au = null; auId = ""; paintVoice(id); } }
+function playVoice(id){
+  if (auId === id && au){ if (au.paused) au.play(); else au.pause(); return; }
+  stopVoice();
+  au = new Audio(voiceMem[id]); auId = id;
+  au.onplay = au.onpause = au.ontimeupdate = function(){ paintVoice(id); };
+  au.onended = function(){ au = null; auId = ""; paintVoice(id); };
+  var bad = function(){ stopVoice(); toast("الفويس مش شغال على الجهاز ده"); };
+  au.onerror = bad;
+  var p = au.play(); if (p) p["catch"](bad);
+}
+function drawFoot(){ var f = document.getElementById("cfoot"); if (f){ var down = atBottom(document.getElementById("msgs")); f.innerHTML = chatFoot(); if (down) toBottom(document.getElementById("msgs")); } }
+function recSec(){ return rec && rec.start ? Math.min(MAXSEC, ((rec.end || Date.now()) - rec.start) / 1000) : 0; }
+function recText(){ return "\u2066" + mmss(recSec()) + (rec && rec.done ? "\u2069 · خلصت الدقيقة" : " / 1:00\u2069"); }
+function freeMic(r){ clearInterval(r.timer); if (r.stream) r.stream.getTracks().forEach(function(t){ t.stop(); }); }
+function cancelRec(){
+  var r = rec; if (!r) return;
+  rec = null; r.cancel = true;
+  if (r.mr && r.mr.state !== "inactive") r.mr.stop();
+  freeMic(r);
+}
+function endRec(){ var r = rec; if (!r || !r.mr || r.mr.state === "inactive") return; r.end = Date.now(); r.mr.stop(); }
+function startRec(){
+  ensureChat();
+  if (!chat.id) return toast("الشات لسه بيحمّل، جرّب تاني");
+  if (chat.err) return toast(chat.err);
+  if (!window.MediaRecorder || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return toast("الموبايل ده مش بيدعم التسجيل");
+  stopVoice();
+  var r = rec = {chunks:[], tid:chat.id};
+  ui.attach = false; drawFoot();
+  navigator.mediaDevices.getUserMedia({audio:{channelCount:1, echoCancellation:true, noiseSuppression:true}}).then(function(stream){
+    r.stream = stream;
+    if (rec !== r) return freeMic(r);
+    // opus أصغر حجم، والأيفون القديم بيسجل mp4
+    var type = ["audio/webm;codecs=opus","audio/mp4;codecs=mp4a.40.2","audio/mp4"].filter(function(t){ return MediaRecorder.isTypeSupported(t); })[0];
+    r.mr = new MediaRecorder(stream, type ? {mimeType:type, audioBitsPerSecond:16000} : {audioBitsPerSecond:16000});
+    r.mr.ondataavailable = function(e){ if (e.data && e.data.size) r.chunks.push(e.data); };
+    r.mr.onstop = function(){
+      freeMic(r);
+      if (r.cancel) return;
+      r.blob = new Blob(r.chunks, {type:r.mr.mimeType || type});
+      if (r.send) sendVoice(r);
+    };
+    r.mr.start(); r.start = Date.now();
+    r.timer = setInterval(function(){
+      if (recSec() >= MAXSEC){ r.done = true; endRec(); clearInterval(r.timer); drawFoot(); return; }
+      var el = document.getElementById("rtime"); if (el) el.textContent = recText();
+    }, 250);
+  })["catch"](function(){
+    if (rec !== r) return;
+    cancelRec(); drawFoot();
+    toast(window.Android ? "وافق على إذن المايك ودوس تاني. لو مظهرش، حدّث التطبيق من صاحبه" : "لازم تسمح باستخدام المايك");
+  });
+}
+function sendVoice(r){
+  var sec = Math.round((r.end - r.start) / 1000);
+  if (rec === r) rec = null;
+  drawFoot();
+  var fr = new FileReader();
+  fr.onload = function(){
+    var data = fr.result;
+    if (!goodVoice(data)) return toast("التسجيل متسجلش، جرّب تاني");
+    if (data.length > PART * 8) return toast("الفويس كبير أوي، سجّل أقصر");
+    postVoice(r.tid, data, Math.min(MAXSEC, Math.max(1, sec)));
+  };
+  fr.readAsDataURL(r.blob);
+}
+function postVoice(tid, data, sec){
+  var id = "m_" + uid(), who = db.supervisor || "مشرف", n = Math.ceil(data.length / PART);
+  var fail = function(e){ toast(e && e.code === "permission-denied" ? "الرسالة متبعتتش: مفيش صلاحية" : "الرسالة متبعتتش"); };
+  keepVoice(id, data);
+  for (var i = 0; i < n; i++) chatRef(tid, "pics").doc(partId(id, i)).set({by:user.uid, data:data.slice(i * PART, (i + 1) * PART)})["catch"](fail);
+  chatRef(tid).doc(id).set({by:user.uid, who:who, text:"", at:Date.now(), pic:false, voice:sec, parts:n})["catch"](fail);
+  if (!navigator.onLine) toast("مفيش نت. الرسالة هتتبعت لما يرجع، طول ما التطبيق مفتوح");
+  setTimeout(function(){ toBottom(document.getElementById("msgs")); }, 150);
+}
 function removeMsgs(tid, list){
   return Promise.all(list.map(function(m){
     forgetPic(m.id);
-    var job = chatRef(tid).doc(m.id)["delete"]();
-    return m.pic ? Promise.all([job, chatRef(tid, "pics").doc(m.id)["delete"]()]) : job;
+    var jobs = [chatRef(tid).doc(m.id)["delete"]()];
+    if (m.pic) jobs.push(chatRef(tid, "pics").doc(m.id)["delete"]());
+    if (m.voice){ forgetVoice(m.id); for (var i = 0; i < Math.min(m.parts || 1, 8); i++) jobs.push(chatRef(tid, "pics").doc(partId(m.id, i))["delete"]()); }
+    return Promise.all(jobs);
   }));
 }
 var chatActions = {
   chatSend: function(){
     var i = document.getElementById("cmsg"), v = i ? i.value.trim() : "";
-    if (!v) return;
-    i.value = ""; ui.draft = ""; chatPost(v);
+    if (!v) return startRec();
+    i.value = ""; ui.draft = ""; paintSend(); chatPost(v);
   },
   chatQuick: function(n){
     var i = document.getElementById("cmsg"), v = i ? i.value.trim() : "", q = QUICK[+n];
-    if (i) i.value = ""; ui.draft = "";
+    if (i) i.value = ""; ui.draft = ""; paintSend();
     chatPost(v ? q + ": " + v : q);
   },
   chatAttach: function(){ var down = atBottom(document.getElementById("msgs")); ui.attach = !ui.attach; document.getElementById("cfoot").innerHTML = chatFoot(); if (down) toBottom(document.getElementById("msgs")); },
   chatPhoto: function(input){ var el = document.getElementById(input); el.value = ""; el.click(); ui.attach = false; document.getElementById("cfoot").innerHTML = chatFoot(); },
   chatOlder: function(){ ui.older = true; chat.n += 50; chat.loaded = false; listenChat(); },
+  chatRecCancel: function(){ cancelRec(); drawFoot(); },
+  chatRecSend: function(){
+    var r = rec; if (!r || !r.mr) return;
+    if (recSec() < 1){ cancelRec(); drawFoot(); return toast("التسجيل قصير أوي"); }
+    r.send = true;
+    if (r.blob) sendVoice(r); else endRec();
+  },
+  chatPlay: function(id){
+    if (held || ui.rx || ui.sel) return chatActions.chatTap(id);
+    if (voiceMem[id]) return playVoice(id);
+    var m = chat.list.filter(function(x){ return x.id === id; })[0];
+    if (m){ loadVoice(m); toast("بيحمّل الفويس..."); }
+  },
   chatTap: function(id){
     if (held){ held = false; return; }
     if (ui.rx){ ui.rx = null; return drawChat(); }
@@ -2385,7 +2552,7 @@ var chatActions = {
       if (needOnline()) return;
       var tid = chat.id; ui.sel = null; drawChat(true);
       chatRef(tid).get().then(function(q){
-        return removeMsgs(tid, q.docs.map(function(d){ return {id:d.id, pic:!!d.data().pic}; }));
+        return removeMsgs(tid, q.docs.map(function(d){ return {id:d.id, pic:!!d.data().pic, voice:+d.data().voice || 0, parts:+d.data().parts || 0}; }));
       }).then(function(){ toast("الشات اتمسح"); }, syncError);
     });
   }
@@ -2397,7 +2564,7 @@ function endHold(){ if (hold){ clearTimeout(hold.timer); hold = null; } }
 document.addEventListener("pointerdown", function(e){
   held = false; endHold();
   var row = e.target.closest && e.target.closest(".mrow");
-  if (!row || ui.sel || e.target.closest(".rxbar")) return;
+  if (!row || !chat.id || !user || ui.sel || e.target.closest(".rxbar")) return;
   hold = {x:e.clientX, y:e.clientY, timer:setTimeout(function(){
     held = true; hold = null; ui.rx = row.getAttribute("data-v");
     if (document.activeElement) document.activeElement.blur();
@@ -2410,10 +2577,10 @@ document.addEventListener("pointermove", function(e){ if (hold && (Math.abs(e.cl
 document.addEventListener("pointerup", endHold);
 document.addEventListener("pointercancel", endHold);
 document.addEventListener("contextmenu", function(e){ if (e.target.closest(".mrow")) e.preventDefault(); });
-document.addEventListener("visibilitychange", function(){ if (!document.hidden && chatOpen() && chat.id && user) chatArrived(); });
+document.addEventListener("visibilitychange", function(){ if (document.hidden){ stopVoice(); if (rec && rec.mr && !rec.send) { endRec(); } } if (!document.hidden && chatOpen() && chat.id && user) chatArrived(); });
 // زرار الإرسال والردود السريعة ميقفلوش الكيبورد
 document.addEventListener("mousedown", function(e){ if (e.target.closest && e.target.closest("[data-a=chatSend],[data-a=chatQuick]")) e.preventDefault(); });
-document.addEventListener("keydown", function(e){ if (e.key === "Enter" && e.target.id === "cmsg") chatActions.chatSend(); });
+document.addEventListener("keydown", function(e){ if (e.key === "Enter" && e.target.id === "cmsg" && e.target.value.trim()) chatActions.chatSend(); });
 document.addEventListener("focusin", function(e){ if (e.target.id === "cmsg") setTimeout(function(){ toBottom(document.getElementById("msgs")); }, 300); });
 
 Object.assign(actions, cloudActions, ownerActions, chatActions);
@@ -2469,7 +2636,7 @@ setTimeout(checkUpdate, 5000);
 // الأيفون محتاج السطر ده عشان حركة الضغط تشتغل
 document.addEventListener("touchstart", function(){}, {passive:true});
 // رسالة بتظهر مرة واحدة بعد كل تحديث مهم (غيّر الرقم والنص)
-var NEWS = {id:"11", text:"جديد في الشات: التفاعل على الرسايل وعلامات القراءة ✅"};
+var NEWS = {id:"12", text:"جديد في الشات: رسايل صوتية لحد دقيقة 🎤 والرسايل بقت تظهر أسرع"};
 if (flag("ishraf_news_v1") !== NEWS.id){
   modal('<b class="center">🔔 ' + esc(NEWS.text) + '</b><button class="btn" data-a="newsOk">تمام</button>');
 }
