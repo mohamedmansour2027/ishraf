@@ -435,7 +435,7 @@ button:active,button.pressed{scale:.9;filter:brightness(.82);transition-duration
 <script>
 "use strict";
 var KEY = "ishraf_v1";
-var VERSION = 31; // زوّده مع كل تحديث
+var VERSION = 32; // زوّده مع كل تحديث
 var OWNKEY = "ishraf_owner_v1";
 var STAGES = [["bus","ركوب الباص من مصر"],["eg","مطار القاهرة (الذهاب)"],["sa","مطار السعودية (الذهاب)"],["hotel","فندق السعودية"],["haram","مكان التجمع في الحرم"],["mazarat","مزارات مكة"],["nabawi","المسجد النبوي"],["rawda","الروضة الشريفة"],["sa_back","مطار السعودية (العودة)"],["eg_back","مطار القاهرة (العودة)"]];
 var ROOMS = {4:"رباعي", 3:"ثلاثي", 2:"ثنائي", 1:"فردي"};
@@ -1246,6 +1246,7 @@ function syncTrip(id){
 }
 function syncAll(){
   if (!user) return;
+  autoPublish();
   var changed = false;
   Object.keys(subs).forEach(function(id){ if (syncTrip(id)) changed = true; });
   saveShadow();
@@ -1567,7 +1568,7 @@ function watchName(u){
     if (!user || user.uid !== u.uid) return;
     var name = d.exists && d.data().name;
     var pm = (d.exists && d.data().perms) || {}, next = JSON.stringify({id:u.uid, trip:pm.trip === true, acct:pm.acct === true});
-    if (next !== flag(PERMKEY)){ flag(PERMKEY, next); refresh(); }
+    if (next !== flag(PERMKEY)){ flag(PERMKEY, next); scheduleSync(); refresh(); }
     if (name && name !== db.supervisor){ db.supervisor = name; persist(); scheduleSync(); refresh(); }
     else if (!name && db.supervisor) saveName(u, db.supervisor);
   }, function(){}));
@@ -1672,6 +1673,20 @@ function permBtns(id){
   function b(k, label){ return '<button class="small" data-a="perm" data-v="' + id + '|' + k + '" aria-pressed="' + !!p[k] + '" style="display:block;width:100%;margin-top:6px;text-align:right">' + (p[k] ? "✅ " : "⬜ ") + label + '</button>'; }
   return '<div class="dev"><b>الصلاحيات</b>' + b("trip", "يضيف رحلة عمرة") + b("acct", "يضيف مشرف جديد") + '</div>';
 }
+function tripCodes(){
+  function made(id){ return acc.trips[id].owner === user.uid; }
+  function who(u){ var x = person(u); return u === user.uid ? "إنت" : x.name || x.email || "مشرف"; }
+  // رحلات غيرك الأول عشان تاخد بالك منها
+  var list = Object.keys(acc.trips).sort(function(a,b){ return made(a) - made(b); });
+  var other = list.filter(function(id){ return !made(id); }).length;
+  return '<b>أكواد الرحلات (' + list.length + ')</b>' + (other ? '<div class="muted">منهم ' + other + ' عملها غيرك</div>' : '') + list.map(function(id){
+    var x = acc.trips[id], m = x.meta || {}, members = x.members || [];
+    return '<div class="card center' + (made(id) ? '' : ' cur') + '"><b>' + esc(m.name) + '</b><div class="muted">' + (m.d ? m.d + "/" + m.m + "/" + m.y : "") + '</div>' +
+      '<div class="' + (made(id) ? "muted" : "warn") + '">' + (made(id) ? "عملتها إنت" : "عملها: " + esc(who(x.owner))) + '</div>' +
+      '<div class="muted">المشرفين (' + members.length + '): ' + esc(members.map(who).join("، ")) + '</div>' +
+      '<div class="big" style="direction:ltr;letter-spacing:3px">' + esc(x.code || "—") + '</div><button class="btn light" data-a="changeCode" data-v="' + id + '">تغيير الكود</button></div>';
+  }).join("");
+}
 views.accounts = function(){
   if (!acc.owner) return can("acct") ? head("الحسابات والمستخدمين", "إضافة مشرف", "sync") + '<main>' + newAccForm() + '</main>' : views.sync();
   function btn(label, act, uid, cls){ return '<button class="btn ' + cls + '" data-a="' + act + '" data-v="' + uid + '">' + label + '</button>'; }
@@ -1717,9 +1732,7 @@ views.accounts = function(){
     sec("مش في رحلاتك", others, approved) +
     sec("الموقوفين", off, function(id){ return card(id, btn("فك البلوك", "unblockAccount", id, "light") + btn("حذف", "deleteAccount", id, "red")); }) +
     (ids.length + off.length ? '' : '<div class="card muted">مفيش مستخدمين غيرك لسه</div>') +
-    '<b>أكواد الرحلات</b>' + Object.keys(acc.trips).map(function(id){ var x = acc.trips[id];
-      return '<div class="card center"><div class="muted">' + esc((x.meta || {}).name) + '</div><div class="big" style="direction:ltr;letter-spacing:3px">' + esc(x.code || "—") + '</div>' + btn("تغيير الكود", "changeCode", id, "light") + '</div>';
-    }).join("") + '</main>';
+    tripCodes() + '</main>';
 };
 function genPass(){
   var a = "abcdefghjkmnpqrstuvwxyz23456789", r = new Uint8Array(8), s = "";
@@ -1840,6 +1853,26 @@ var ownerActions = {
   }
 };
 
+function publishTrip(t){
+  if (!t.company && db.company) t.company = db.company;
+  var code = newCode(), meta = metaOf(t), uid = user.uid;
+  toast("جاري الرفع...");
+  // cloud بتتظبط الأول عشان المستمع ما يعتبرهاش رحلة جديدة من السيرفر
+  t.cloud = true; t.uid = uid; t.owner = uid; t.code = code; sh[t.id] = {meta:hash(meta), items:{}}; persist(); saveShadow();
+  tripRef(t.id).set({owner:uid, members:[uid], code:code, meta:meta})
+    .then(function(){ return fs.collection("codes").doc(code).set({trip:t.id}); })
+    .then(function(){ toast("اترفعت"); scheduleSync(); refresh(); })
+    ["catch"](function(e){ t.cloud = false; delete t.code; delete t.owner; persist(); syncError(e); refresh(); });
+}
+var autoTried = {};
+function autoPublish(){
+  if (!user || !fs || isOwner() || !can("trip") || !navigator.onLine) return;
+  db.trips.forEach(function(t){
+    // t.owner فاضي = عمرها ما اترفعت (اللي اتمسحت من السيرفر متترفعش تاني)
+    if (t.cloud || t.owner || t.uid !== user.uid || autoTried[t.id]) return;
+    autoTried[t.id] = 1; publishTrip(t);
+  });
+}
 var cloudActions = {
   gateOut: function(){ firebase.auth().signOut(); render(); },
   retry: function(){ if (user && !decided) return location.reload(); rearm(); initCloud(); render(); },
@@ -1847,18 +1880,7 @@ var cloudActions = {
   logout: function(){
     ask("هتسجل خروج؟ الرحلات هتختفي من التطبيق وترجع لما تدخل بنفس الحساب", signOutAndClear);
   },
-  publish: function(){
-    var t = trip(); if (needOnline()) return;
-    if (!t.company && db.company) t.company = db.company;
-    var code = newCode(), meta = metaOf(t), uid = user.uid;
-    toast("جاري الرفع...");
-    // cloud بتتظبط الأول عشان المستمع ما يعتبرهاش رحلة جديدة من السيرفر
-    t.cloud = true; t.uid = uid; t.owner = uid; t.code = code; sh[t.id] = {meta:hash(meta), items:{}}; persist(); saveShadow();
-    tripRef(t.id).set({owner:uid, members:[uid], code:code, meta:meta})
-      .then(function(){ return fs.collection("codes").doc(code).set({trip:t.id}); })
-      .then(function(){ toast("اترفعت"); scheduleSync(); refresh(); })
-      ["catch"](function(e){ t.cloud = false; delete t.code; persist(); syncError(e); refresh(); });
-  },
+  publish: function(){ if (!needOnline()) publishTrip(trip()); },
   join: function(){
     var code = val("code").toUpperCase().replace(/[^A-Z0-9]/g, "");
     if (code.length !== 8) return toast("الكود 8 حروف وأرقام");
@@ -1917,6 +1939,7 @@ function deleteCloudTrip(t){
   job["catch"](syncError);
 }
 window.addEventListener("online", initCloud);
+window.addEventListener("online", function(){ autoTried = {}; scheduleSync(); });
 
 // ===== الوضع الليلي =====
 var DARKKEY = "ishraf_dark_v1";
