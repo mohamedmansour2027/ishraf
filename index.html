@@ -429,13 +429,13 @@ button:active,button.pressed{scale:.9;filter:brightness(.82);transition-duration
 <body>
 <div id="app"></div>
 <div id="modal"><div class="box" id="box"></div></div>
-<input type="file" id="ccam" accept="image/*" capture="environment" hidden><input type="file" id="cgal" accept="image/*" hidden>
+<input type="file" id="bkfile" accept=".json,application/json" hidden><input type="file" id="ccam" accept="image/*" capture="environment" hidden><input type="file" id="cgal" accept="image/*" hidden>
 <div id="toast"></div>
 <div id="banner" data-a="go" data-v="notes"></div>
 <script>
 "use strict";
 var KEY = "ishraf_v1";
-var VERSION = 35; // زوّده مع كل تحديث
+var VERSION = 36; // زوّده مع كل تحديث
 var OWNKEY = "ishraf_owner_v1";
 var STAGES = [["bus","ركوب الباص من مصر"],["eg","مطار القاهرة (الذهاب)"],["sa","مطار السعودية (الذهاب)"],["hotel","فندق السعودية"],["haram","مكان التجمع في الحرم"],["mazarat","مزارات مكة"],["nabawi","المسجد النبوي"],["rawda","الروضة الشريفة"],["sa_back","مطار السعودية (العودة)"],["eg_back","مطار القاهرة (العودة)"]];
 var ROOMS = {4:"رباعي", 3:"ثلاثي", 2:"ثنائي", 1:"فردي"};
@@ -1735,6 +1735,7 @@ views.accounts = function(part){
   function sec(title, list, f){ return list.length ? '<b>' + title + ' (' + list.length + ')</b>' + list.map(f).join("") : ''; }
   var manage = function(id){ return btn("بلوك", "blockAccount", id, "light") + btn("حذف", "deleteAccount", id, "red"); };
   var approved = function(id){ return card(id, btn("إلغاء الموافقة", "unapprove", id, "light") + manage(id)); };
+  if (part === "backup") return backupPage();
   if (part === "users") return head("الحسابات", "ليك إنت بس", "accounts") + '<main>' +
     newAccForm() +
     (waitingMembers().length ? '<button class="btn gold" data-a="approveCrew">موافقة على مشرفين الرحلة الحاليين (' + waitingMembers().length + ')</button>' : '') +
@@ -1750,7 +1751,8 @@ views.accounts = function(part){
   }
   return head("الحسابات والرحلات", "ليك إنت بس", "sync") + '<main style="flex-direction:row;flex-wrap:wrap;align-content:flex-start;gap:12px">' +
     big("accounts/users", "users", "الحسابات", wait.length ? "مستنيين موافقتك: " + wait.length : "المستخدمين: " + ids.length, wait.length, "#FCEBD7", "#B45A00") +
-    big("accounts/trips", "list", "الرحلات", others ? "عملها غيرك: " + others : "الرحلات: " + trips.length, 0, "#DCEFE5", "#14503C") + '</main>';
+    big("accounts/trips", "list", "الرحلات", others ? "عملها غيرك: " + others : "الرحلات: " + trips.length, 0, "#DCEFE5", "#14503C") +
+    big("accounts/backup", "cloud", "النسخ الاحتياطي", +flag(BKLAST) ? "آخر نسخة: " + when(+flag(BKLAST)) : "لسه معملتش", 0, "#E0ECFA", "#1F5A99") + '</main>';
 };
 function genPass(){
   var a = "abcdefghjkmnpqrstuvwxyz23456789", r = new Uint8Array(8), s = "";
@@ -2282,6 +2284,7 @@ document.addEventListener("focusin", function(e){
 document.addEventListener("change", function(e){
   var f = e.target.files && e.target.files[0]; if (!f) return;
   if (e.target.id === "cam" || e.target.id === "gal") readPhoto(f);
+  if (e.target.id === "bkfile") pickedBackup(f);
   if (e.target.id === "ccam" || e.target.id === "cgal") sendPhoto(f);
 });
 window.addEventListener("hashchange", function(){ cancelRec(); stopVoice(); closeModal(); ui.sel = null; ui.rx = null; ui.attach = false; ui.older = false; ui.newAcc = false; ui.missing = false; ui.menu = ""; render(); window.scrollTo(0,0); });
@@ -2764,7 +2767,151 @@ document.addEventListener("mousedown", function(e){ if (e.target.closest && e.ta
 document.addEventListener("keydown", function(e){ if (e.key === "Enter" && e.target.id === "cmsg" && e.target.value.trim()) chatActions.chatSend(); });
 document.addEventListener("focusin", function(e){ if (e.target.id === "cmsg") setTimeout(function(){ toBottom(document.getElementById("msgs")); }, 300); });
 
-Object.assign(actions, cloudActions, ownerActions, chatActions, cmpActions);
+// ===== النسخ الاحتياطي (لصاحب التطبيق بس) =====
+var BKEVERY = "ishraf_bk_every_v1", BKLAST = "ishraf_bk_last_v1";
+var BK_TIMES = [[0,"مقفول"],[1,"كل ساعة"],[5,"كل ٥ ساعات"],[10,"كل ١٠ ساعات"],[24,"كل يوم"],[48,"كل يومين"]];
+var BK_SUBS = ["items","chat","pics","complaints"];
+var bkBusy = false, bkTried = 0, bkData = null;
+function inApp(){ return !!window.Android; }
+function canSaveFile(){ return !inApp() || !!window.Android.saveBackup; }
+function fromServer(ref){ return ref.get({source:"server"}); }
+function readAll(ref){
+  return fromServer(ref).then(function(q){ var o = {}; q.docs.forEach(function(d){ o[d.id] = d.data(); }); return o; });
+}
+// بيلمّ كل اللي على السيرفر في ملف واحد
+function collectBackup(){
+  var out = {app:"ishraf", v:1, at:Date.now(), version:VERSION, trips:{}, users:{}, blocked:{}, secrets:{},
+    local:{company:db.company || "", trips:db.trips.filter(function(t){ return !t.cloud; })}};
+  return Promise.all(["users","blocked","secrets"].map(function(n){ return readAll(fs.collection(n)).then(function(o){ out[n] = o; }); }))
+    .then(function(){ return readAll(fs.collection("trips")); })
+    .then(function(trips){
+      return Object.keys(trips).reduce(function(chain, id){
+        var t = out.trips[id] = {doc:trips[id]};
+        return chain.then(function(){
+          return Promise.all(BK_SUBS.map(function(c){ return readAll(tripRef(id).collection(c)).then(function(o){
+            // «أونلاين» مؤقتة ومالهاش لازمة في النسخة
+            if (c === "items") Object.keys(o).forEach(function(k){ if (k.indexOf("o_") === 0) delete o[k]; });
+            t[c] = o;
+          }); }));
+        });
+      }, Promise.resolve());
+    }).then(function(){ return out; });
+}
+function stamp(at){
+  var d = new Date(at), p = function(n){ return ("0" + n).slice(-2); };
+  return d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate()) + "-" + p(d.getHours()) + "-" + p(d.getMinutes()) + "-" + p(d.getSeconds());
+}
+// في تطبيق الأندرويد: الملف الجديد بيتحفظ في التنزيلات وبعدين القديم بيتمسح
+function saveFile(data, slot){
+  var name = "ishraf-" + (slot === "safety" ? "before-restore-" : "backup-") + stamp(data.at) + ".json", text = JSON.stringify(data);
+  if (inApp()) return !!(window.Android.saveBackup && window.Android.saveBackup(name, text, slot));
+  var a = document.createElement("a"), url = URL.createObjectURL(new Blob([text], {type:"application/json"}));
+  a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(function(){ URL.revokeObjectURL(url); }, 60000);
+  return true;
+}
+function bkFail(e){
+  return e && e.code === "permission-denied" ? "مفيش صلاحية. انشر قواعد Firestore الجديدة" : "النسخ فشل، اتأكد من النت وحاول تاني";
+}
+function runBackup(auto){
+  if (bkBusy) return;
+  if (!acc.owner || !fs || !user || !navigator.onLine){ if (!auto) toast("محتاج نت وتسجيل دخول"); return; }
+  if (!canSaveFile()){ if (!auto) toast("لازم تثبّت APK التطبيق الجديد عشان الملف يتحفظ"); return; }
+  bkBusy = true; bkTried = Date.now();
+  if (!auto) toast("جاري عمل النسخة...");
+  collectBackup().then(function(data){
+    if (!saveFile(data, "main")) throw {};
+    flag(BKLAST, String(data.at));
+    toast(auto ? "اتعملت نسخة احتياطية تلقائي" : "النسخة اتحفظت في التنزيلات");
+    if (location.hash === "#accounts/backup") render();
+  })["catch"](function(e){ toast(bkFail(e)); }).then(function(){ bkBusy = false; });
+}
+function autoBackup(){
+  var every = +flag(BKEVERY) || 0;
+  // التلقائي لتطبيق الأندرويد بس، ولو فشل بنستنى ربع ساعة
+  if (!every || !acc.owner || !inApp() || !window.Android.saveBackup || document.hidden || Date.now() - bkTried < 900000) return;
+  if (Date.now() - (+flag(BKLAST) || 0) >= every * 3600000) runBackup(true);
+}
+setInterval(autoBackup, 60000);
+document.addEventListener("visibilitychange", function(){ setTimeout(autoBackup, 3000); });
+
+function inChunks(jobs){
+  if (!jobs.length) return Promise.resolve();
+  return Promise.all(jobs.slice(0, 20).map(function(j){ return j(); })).then(function(){ return inChunks(jobs.slice(20)); });
+}
+function put(ref, data){ return function(){ return ref.set(data); }; }
+// بيرجّع كل رحلة في النسخة زي ما كانت. الرحلات اللي اتعملت بعدها بتفضل
+function restoreBackup(data, now){
+  var first = [], trips = [], last = [];
+  Object.keys(data.users || {}).forEach(function(id){
+    first.push(put(fs.collection("users").doc(id), data.users[id]));
+    // حساب اتحذف بعد النسخة: نشيل الحذف عشان يرجع
+    if ((now.blocked[id] || {}).deleted && !(data.blocked || {})[id]) first.push(function(){ return fs.collection("blocked").doc(id)["delete"](); });
+  });
+  ["secrets","blocked"].forEach(function(n){ Object.keys(data[n] || {}).forEach(function(id){ first.push(put(fs.collection(n).doc(id), data[n][id])); }); });
+  Object.keys(data.trips || {}).forEach(function(id){
+    var t = data.trips[id], cur = now.trips[id] || {};
+    if (sh[id]) sh[id].out = {};
+    trips.push(put(tripRef(id), t.doc));
+    BK_SUBS.forEach(function(c){
+      var want = t[c] || {};
+      Object.keys(want).forEach(function(k){ last.push(put(tripRef(id).collection(c).doc(k), want[k])); });
+      // اللي اتضاف بعد النسخة بيتمسح
+      Object.keys(cur[c] || {}).forEach(function(k){ if (!want[k]) last.push(function(){ return tripRef(id).collection(c).doc(k)["delete"](); }); });
+    });
+    var code = t.doc.code, old = cur.doc && cur.doc.code;
+    if (old && old !== code) last.push(function(){ return fs.collection("codes").doc(old)["delete"](); });
+    if (code) last.push(put(fs.collection("codes").doc(code), {trip:id}));
+  });
+  saveShadow();
+  return inChunks(first).then(function(){ return inChunks(trips); }).then(function(){ return inChunks(last); }).then(function(){
+    var local = data.local || {};
+    if (!db.company && local.company) db.company = local.company;
+    persist();
+  });
+}
+function pickedBackup(file){
+  var r = new FileReader();
+  r.onload = function(){
+    var x = null;
+    try { x = JSON.parse(r.result); } catch(e){}
+    if (!x || x.app !== "ishraf" || !x.trips || !x.users) return toast("الملف ده مش نسخة احتياطية للتطبيق");
+    bkData = x;
+    ask("ترجّع نسخة " + when(x.at) + "؟ أي تعديل بعدها في رحلات النسخة (" + Object.keys(x.trips).length + ") هيتمسح", function(){
+      var data = bkData; bkData = null;
+      if (bkBusy || needOnline()) return;
+      bkBusy = true;
+      modal('<b class="center">⏳ جاري الاستعادة...</b><div class="muted center">متقفلش التطبيق ولا النت</div>');
+      collectBackup().then(function(now){
+        // نسخة أمان من الوضع الحالي قبل ما نغيّر حاجة
+        if (canSaveFile() && !saveFile(now, "safety")) throw {};
+        return restoreBackup(data, now);
+      }).then(function(){ closeModal(); toast("البيانات رجعت"); }, function(e){ closeModal(); toast(e && e.code === "permission-denied" ? bkFail(e) : "الاستعادة موقفتش كاملة. ارفع النسخة تاني"); })
+        .then(function(){ bkBusy = false; });
+    });
+  };
+  r.readAsText(file);
+}
+function backupPage(){
+  var every = +flag(BKEVERY) || 0, last = +flag(BKLAST) || 0;
+  return head("النسخ الاحتياطي", "ليك إنت بس", "accounts") + '<main>' +
+    '<div class="card center"><div class="muted">آخر نسخة</div><b>' + (last ? when(last) : "لسه معملتش نسخة") + '</b></div>' +
+    (canSaveFile() ? '' : '<div class="card warn">لازم تثبّت APK التطبيق الجديد عشان النسخ يشتغل.</div>') +
+    '<button class="btn" data-a="bkNow">💾 اعمل نسخة دلوقتي</button>' +
+    (inApp() ? '<div class="card"><b>نسخ تلقائي</b><div class="grid3" style="margin-top:8px">' + BK_TIMES.map(function(x){
+      return '<button class="btn ' + (every === x[0] ? "gold" : "light") + '" data-a="bkEvery" data-v="' + x[0] + '" aria-pressed="' + (every === x[0]) + '">' + x[1] + '</button>';
+    }).join("") + '</div><div class="muted" style="margin-top:8px">بيشتغل والتطبيق مفتوح والنت شغال. ولو فات ميعاده، بيتعمل أول ما تفتح.</div></div>'
+      : '<div class="card muted">النسخ التلقائي في تطبيق الأندرويد بس.</div>') +
+    '<button class="btn light" data-a="bkPick">♻️ استعادة نسخة من ملف</button>' +
+    '<div class="card muted">الملف في «التنزيلات»، وكل نسخة جديدة بتمسح اللي قبلها. فيه بيانات المعتمرين وباسوردات المشرفين، فمتبعتوش لحد.</div></main>';
+}
+var bkActions = {
+  bkNow: function(){ runBackup(false); },
+  bkEvery: function(v){ flag(BKEVERY, +v ? v : null); bkTried = 0; render(); autoBackup(); },
+  bkPick: function(){ if (!acc.owner) return; var i = document.getElementById("bkfile"); i.value = ""; i.click(); }
+};
+
+Object.assign(actions, bkActions, cloudActions, ownerActions, chatActions, cmpActions);
 load();
 if (!flag(SEENKEY) && db.trips.some(function(t){ return t.cloud; })) flag(SEENKEY, String(Date.now()));
 // التطبيق يبدأ من الرئيسية دايماً، حتى لو الأيقونة محفوظة على صفحة تانية
