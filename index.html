@@ -115,13 +115,13 @@ body.home{padding-bottom:0}
 .hero .ib{background:rgba(255,255,255,.14);color:#fff}
 .time{display:flex;justify-content:space-between;align-items:center;margin-top:8px;position:relative;z-index:1}
 .time .clk{font-size:36px;font-weight:bold;line-height:1.2;color:#F3D99A;direction:ltr;unicode-bidi:isolate}
-.time .clk small{font-size:15px;margin-left:5px}
+.time .clk small{font-size:15px;margin-right:5px;unicode-bidi:isolate}
 .time .dt{font-size:12px;line-height:1.7;text-align:left}
 .time .dt b{display:block;font-size:14px}
 .hbody{flex:1;display:flex;flex-direction:column;justify-content:space-between;gap:8px;padding:0 12px 10px;margin-top:-30px;position:relative;z-index:1}
 .trip{background:#fff;border-radius:20px;padding:10px 14px;box-shadow:0 8px 22px rgba(11,48,36,.16)}
 .trip .ib{width:36px;height:36px;background:#EEF3F1}
-.trip .name{font-size:17px;line-height:1.5;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere}
+.trip .name{font-size:17px;line-height:1.5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .trip .hj,.trip .muted{font-size:12px;line-height:1.5}
 .pay{display:flex;justify-content:space-between;font-size:12px;line-height:1.6;margin-top:4px}
 .gbar{height:7px;border-radius:4px;background:#FBE9D6;overflow:hidden}
@@ -354,7 +354,7 @@ html.dark{--fill:#3E9B77;--track:#45494F}
 <script>
 "use strict";
 var KEY = "ishraf_v1";
-var VERSION = 21; // زوّده مع كل تحديث
+var VERSION = 22; // زوّده مع كل تحديث
 var OWNKEY = "ishraf_owner_v1";
 var STAGES = [["bus","ركوب الباص من مصر"],["eg","مطار القاهرة (الذهاب)"],["sa","مطار السعودية (الذهاب)"],["hotel","فندق السعودية"],["haram","مكان التجمع في الحرم"],["mazarat","مزارات مكة"],["nabawi","المسجد النبوي"],["rawda","الروضة الشريفة"],["sa_back","مطار السعودية (العودة)"],["eg_back","مطار القاهرة (العودة)"]];
 var ROOMS = {4:"رباعي", 3:"ثلاثي", 2:"ثنائي", 1:"فردي"};
@@ -555,7 +555,7 @@ function cairoNow(){
 }
 function clockText(){
   var n = cairoNow();
-  return (n.getHours() % 12 || 12) + ":" + ("0" + n.getMinutes()).slice(-2) + "<small>" + (n.getHours() < 12 ? "ص" : "م") + "</small>";
+  return "<small>" + (n.getHours() < 12 ? "ص" : "م") + "</small>" + (n.getHours() % 12 || 12) + ":" + ("0" + n.getMinutes()).slice(-2);
 }
 function todayText(){
   var n = cairoNow();
@@ -764,7 +764,7 @@ views.edit = function(id){
 };
 
 // المحطات خط رحلة متقسم: الذهاب وهناك والعودة
-var PHASES = [["✈️","الذهاب"],["🕋","هناك"],["🏠","العودة"]];
+var PHASES = [["✈️","الذهاب"],["🕋","العمرة"],["🏠","العودة"]];
 var PHASE_OF = {bus:0, eg:0, sa:0, hotel:0, haram:1, mazarat:1, nabawi:1, rawda:1, sa_back:2, eg_back:2};
 views.stages = function(){
   var t = trip(), c = t.pilgrims.length, cur = curStage(t), groups = [], at = 0;
