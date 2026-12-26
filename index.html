@@ -435,7 +435,7 @@ button:active,button.pressed{scale:.9;filter:brightness(.82);transition-duration
 <script>
 "use strict";
 var KEY = "ishraf_v1";
-var VERSION = 32; // زوّده مع كل تحديث
+var VERSION = 33; // زوّده مع كل تحديث
 var OWNKEY = "ishraf_owner_v1";
 var STAGES = [["bus","ركوب الباص من مصر"],["eg","مطار القاهرة (الذهاب)"],["sa","مطار السعودية (الذهاب)"],["hotel","فندق السعودية"],["haram","مكان التجمع في الحرم"],["mazarat","مزارات مكة"],["nabawi","المسجد النبوي"],["rawda","الروضة الشريفة"],["sa_back","مطار السعودية (العودة)"],["eg_back","مطار القاهرة (العودة)"]];
 var ROOMS = {4:"رباعي", 3:"ثلاثي", 2:"ثنائي", 1:"فردي"};
@@ -1047,6 +1047,7 @@ views.team = function(){
     var x = sups[uid];
     if (uid === me) rows += row(db.supervisor || (x && x.name) || "المشرف", "أنا · على التطبيق", navigator.onLine !== false);
     else if (x) rows += row(x.name, "على التطبيق", isOnline(uid));
+    else if (acc.owner && (acc.users[uid] || {}).name) rows += row(acc.users[uid].name, "على التطبيق", isOnline(uid));
     else missing++;
   });
   return head("المشرفين", t.name, "staff") + '<main>' + rows +
@@ -1270,7 +1271,14 @@ function watchItems(id){
     if (sig !== box.waSig){ box.waSig = sig; box.wa = wa; if (chat.id === id && chatOpen()) drawChat(); }
     if (!box.beat){ box.beat = true; beatOne(id, !document.hidden); }
     showPresence();
-  }, syncError);
+  }, function(e){
+    // لو السمع اتقطع بنجرب تاني بدل ما يفضل واقف لحد ما التطبيق يتقفل
+    syncError(e);
+    setTimeout(function(){
+      if (subs[id] !== box || !user) return;
+      var meta = box.meta; watchItems(id); subs[id].meta = meta;
+    }, 5000);
+  });
 }
 // كل موبايل بيبعت "أنا موجود" كل دقيقة ونص طول ما التطبيق مفتوح
 function beatOne(id, on){
@@ -1311,8 +1319,8 @@ function startSync(){
       }
       t.uid = user.uid; t.owner = data.owner; if (t.code !== data.code) added = true; t.code = data.code;
       if (stable(t.members || []) !== stable(data.members || [])){ t.members = data.members; added = true; }
-      if (!subs[id]) watchItems(id);
-      subs[id].meta = data.meta;
+      if (!subs[id] && !(d.metadata && d.metadata.hasPendingWrites)) watchItems(id);
+      if (subs[id]) subs[id].meta = data.meta;
     });
     db.trips = db.trips.filter(function(t){
       if (!(t.cloud && t.uid === user.uid && !seen[t.id])) return true;
@@ -1484,7 +1492,7 @@ views.sync = function(){
     if (t && t.cloud) body += codeCard(t);
     else if (t) body += '<button class="btn gold" data-a="publish">رفع رحلة «' + esc(t.name) + '» ومشاركتها</button>';
     body += '<div class="card">' + field("code","انضم لرحلة بالكود","") + '<button class="btn" style="margin-top:8px" data-a="join">انضمام</button></div>' +
-      (acc.owner || can("acct") ? '<button class="btn gold" data-a="go" data-v="accounts">الحسابات والمستخدمين</button>' : '') +
+      (acc.owner || can("acct") ? '<button class="btn gold" data-a="go" data-v="accounts">' + (acc.owner ? "الحسابات والرحلات" : "الحسابات") + '</button>' : '') +
       '<button class="btn light" data-a="logout">تسجيل خروج</button>';
   }
   return head("مشاركة المشرفين", "المزامنة على النت", "home") + '<main>' + body + '</main>';
@@ -1687,8 +1695,8 @@ function tripCodes(){
       '<div class="big" style="direction:ltr;letter-spacing:3px">' + esc(x.code || "—") + '</div><button class="btn light" data-a="changeCode" data-v="' + id + '">تغيير الكود</button></div>';
   }).join("");
 }
-views.accounts = function(){
-  if (!acc.owner) return can("acct") ? head("الحسابات والمستخدمين", "إضافة مشرف", "sync") + '<main>' + newAccForm() + '</main>' : views.sync();
+views.accounts = function(part){
+  if (!acc.owner) return can("acct") ? head("الحسابات", "إضافة مشرف", "sync") + '<main>' + newAccForm() + '</main>' : views.sync();
   function btn(label, act, uid, cls){ return '<button class="btn ' + cls + '" data-a="' + act + '" data-v="' + uid + '">' + label + '</button>'; }
   function last(x){ return Math.max.apply(null, [0].concat(Object.keys(x.devices || {}).map(function(k){ return x.devices[k].at || 0; }))); }
   function mine(t){ return t.owner === user.uid || (t.members || []).indexOf(user.uid) > -1; }
@@ -1724,15 +1732,22 @@ views.accounts = function(){
   function sec(title, list, f){ return list.length ? '<b>' + title + ' (' + list.length + ')</b>' + list.map(f).join("") : ''; }
   var manage = function(id){ return btn("بلوك", "blockAccount", id, "light") + btn("حذف", "deleteAccount", id, "red"); };
   var approved = function(id){ return card(id, btn("إلغاء الموافقة", "unapprove", id, "light") + manage(id)); };
-  return head("الحسابات والمستخدمين", "ليك إنت بس", "sync") + '<main>' +
+  if (part === "users") return head("الحسابات", "ليك إنت بس", "accounts") + '<main>' +
     newAccForm() +
     (waitingMembers().length ? '<button class="btn gold" data-a="approveCrew">موافقة على مشرفين الرحلة الحاليين (' + waitingMembers().length + ')</button>' : '') +
     sec("مستنيين موافقتك", wait, function(id){ return card(id, btn("موافقة", "approve", id, "") + manage(id)); }) +
     sec("مشرفين في رحلتك", crew, approved) +
     sec("مش في رحلاتك", others, approved) +
     sec("الموقوفين", off, function(id){ return card(id, btn("فك البلوك", "unblockAccount", id, "light") + btn("حذف", "deleteAccount", id, "red")); }) +
-    (ids.length + off.length ? '' : '<div class="card muted">مفيش مستخدمين غيرك لسه</div>') +
-    tripCodes() + '</main>';
+    (ids.length + off.length ? '' : '<div class="card muted">مفيش مستخدمين غيرك لسه</div>') + '</main>';
+  if (part === "trips") return head("الرحلات", "ليك إنت بس", "accounts") + '<main>' + (Object.keys(acc.trips).length ? tripCodes() : '<div class="card center muted">مفيش رحلات مرفوعة لسه</div>') + '</main>';
+  var trips = Object.keys(acc.trips), others = trips.filter(function(id){ return acc.trips[id].owner !== user.uid; }).length;
+  function big(to, icon, title, sub, badge, bg, fg){
+    return '<button class="big-tile' + (badge ? " new" : "") + '" data-a="go" data-v="' + to + '">' + (badge ? '<em>' + badge + '</em>' : '') + '<i style="background:' + bg + ';color:' + fg + '">' + ic(icon) + '</i><b>' + title + '</b><span>' + sub + '</span></button>';
+  }
+  return head("الحسابات والرحلات", "ليك إنت بس", "sync") + '<main style="flex-direction:row;flex-wrap:wrap;align-content:flex-start;gap:12px">' +
+    big("accounts/users", "users", "الحسابات", wait.length ? "مستنيين موافقتك: " + wait.length : "المستخدمين: " + ids.length, wait.length, "#FCEBD7", "#B45A00") +
+    big("accounts/trips", "list", "الرحلات", others ? "عملها غيرك: " + others : "الرحلات: " + trips.length, 0, "#DCEFE5", "#14503C") + '</main>';
 };
 function genPass(){
   var a = "abcdefghjkmnpqrstuvwxyz23456789", r = new Uint8Array(8), s = "";
