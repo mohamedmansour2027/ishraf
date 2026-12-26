@@ -432,7 +432,7 @@ button:active,button.pressed{scale:.9;filter:brightness(.82);transition-duration
 <script>
 "use strict";
 var KEY = "ishraf_v1";
-var VERSION = 27; // زوّده مع كل تحديث
+var VERSION = 28; // زوّده مع كل تحديث
 var OWNKEY = "ishraf_owner_v1";
 var STAGES = [["bus","ركوب الباص من مصر"],["eg","مطار القاهرة (الذهاب)"],["sa","مطار السعودية (الذهاب)"],["hotel","فندق السعودية"],["haram","مكان التجمع في الحرم"],["mazarat","مزارات مكة"],["nabawi","المسجد النبوي"],["rawda","الروضة الشريفة"],["sa_back","مطار السعودية (العودة)"],["eg_back","مطار القاهرة (العودة)"]];
 var ROOMS = {4:"رباعي", 3:"ثلاثي", 2:"ثنائي", 1:"فردي"};
@@ -2445,7 +2445,10 @@ function startRec(){
     r.mr.onstop = function(){
       freeMic(r);
       if (r.cancel) return;
-      r.blob = new Blob(r.chunks, {type:r.mr.mimeType || type});
+      // الأيفون بيكتب نوع الملف بأشكال مختلفة، فبنوحده
+      var kind = String(r.mr.mimeType || (r.chunks[0] && r.chunks[0].type) || type || "").toLowerCase();
+      r.kind = kind.indexOf("webm") > -1 ? "audio/webm" : "audio/mp4";
+      r.blob = new Blob(r.chunks, {type:r.kind});
       if (r.send) sendVoice(r);
     };
     r.mr.start(); r.start = Date.now();
@@ -2463,9 +2466,10 @@ function sendVoice(r){
   var sec = Math.round((r.end - r.start) / 1000);
   if (rec === r) rec = null;
   drawFoot();
+  if (!r.blob.size) return toast("المايك مسجلش صوت، اقفل التطبيق وافتحه وجرّب تاني");
   var fr = new FileReader();
   fr.onload = function(){
-    var data = fr.result;
+    var raw = String(fr.result), data = "data:" + r.kind + ";base64," + raw.slice(raw.lastIndexOf(",") + 1);
     if (!goodVoice(data)) return toast("التسجيل متسجلش، جرّب تاني");
     if (data.length > PART * 8) return toast("الفويس كبير أوي، سجّل أقصر");
     postVoice(r.tid, data, Math.min(MAXSEC, Math.max(1, sec)));
@@ -2636,7 +2640,7 @@ setTimeout(checkUpdate, 5000);
 // الأيفون محتاج السطر ده عشان حركة الضغط تشتغل
 document.addEventListener("touchstart", function(){}, {passive:true});
 // رسالة بتظهر مرة واحدة بعد كل تحديث مهم (غيّر الرقم والنص)
-var NEWS = {id:"12", text:"جديد في الشات: رسايل صوتية لحد دقيقة 🎤 والرسايل بقت تظهر أسرع"};
+var NEWS = {id:"13", text:"اتصلح إرسال الفويس من الأيفون 🎤"};
 if (flag("ishraf_news_v1") !== NEWS.id){
   modal('<b class="center">🔔 ' + esc(NEWS.text) + '</b><button class="btn" data-a="newsOk">تمام</button>');
 }
