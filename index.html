@@ -276,7 +276,7 @@ body.hub,body.chat{padding-bottom:0}
 .big-tile span{font-size:14px;color:#52605A}
 .big-tile.new{border-color:#E9C97A}
 .big-tile em{position:absolute;top:12px;left:12px;min-width:28px;height:28px;border-radius:14px;background:#B45A00;color:#fff;font-style:normal;font-size:14px;line-height:28px;padding:0 8px}
-.dark .big-tile{background:#2A2D31;border-color:#3A3E44}.dark .big-tile.new{border-color:#E9C97A}.dark .big-tile b{color:#F3D99A}.dark .big-tile span{color:#B7B2A5}.dark .big-tile i{background:#24483B}
+.dark .big-tile{background:#2A2D31;border-color:#3A3E44}.dark .big-tile.new{border-color:#E9C97A}.dark .big-tile b{color:#F3D99A}.dark .big-tile span{color:#B7B2A5}.big-tile i svg.ic{width:52%;height:52%;stroke-width:1.8}
 .chatpage{position:fixed;inset:0;display:flex;flex-direction:column}
 .chatpage header{position:static;flex:none}
 #msgs{flex:1;min-height:0;overflow-y:auto;padding:12px 10px;display:flex;flex-direction:column;gap:7px}
@@ -285,8 +285,9 @@ body.hub,body.chat{padding-bottom:0}
 .cnote{margin:auto;text-align:center;color:#52605A;padding:20px;line-height:2}
 .mrow{display:flex;flex:none;align-items:center;gap:8px;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;border-radius:14px}
 .mrow.on{background:rgba(233,201,122,.28)}
-.msg{max-width:80%;background:#fff;border-radius:16px;border-top-right-radius:4px;padding:7px 12px 4px;line-height:1.7;border:1.5px solid transparent;overflow-wrap:anywhere;box-shadow:0 1px 2px rgba(0,0,0,.08)}
-.mine .msg{margin-inline-start:auto}
+.msg{max-width:100%;background:#fff;border-radius:16px;border-top-right-radius:4px;padding:7px 12px 4px;line-height:1.7;border:1.5px solid transparent;overflow-wrap:anywhere;box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.bw{max-width:80%;min-width:0;display:flex;flex-direction:column;align-items:flex-start}
+.mine .bw{margin-inline-start:auto;align-items:flex-end}
 .mine .msg{background:#D5EFDF;border-top-right-radius:16px;border-top-left-radius:4px}
 .msg.sos{background:#FFF0DD;border-color:#E08A3C}
 .who2{font-size:12px;font-weight:bold;color:#14503C}
@@ -398,6 +399,16 @@ body.hub,body.chat{padding-bottom:0}
 /* حركة الضغط */
 button,[data-a]{-webkit-tap-highlight-color:transparent;transition:scale .12s ease,filter .12s ease}
 button:active,button.pressed{scale:.9;filter:brightness(.82);transition-duration:.05s}
+/* علامات القراءة والتفاعل */
+.tk{display:inline-block;vertical-align:middle;margin-inline-start:4px}.tk svg.ic{width:16px;height:16px;stroke-width:2.4}
+.tk.all{color:#1D8FE1;opacity:1}
+.mine .mt{opacity:1;color:#5B6B64}.dark .mine .mt{color:#C9DCD4}.mine .mt .tk.all,.dark .mine .mt .tk.all{color:#3FB4FF}
+.rxp{margin-top:-6px;position:relative;z-index:1;background:#fff;border:1px solid #DDE3E0;border-radius:14px;padding:0 8px;font-size:13px;line-height:22px;box-shadow:0 1px 3px rgba(0,0,0,.15)}
+.rxbar{display:flex;gap:2px;background:#fff;border:1px solid #DDE3E0;border-radius:26px;padding:4px 6px;margin-bottom:5px;box-shadow:0 6px 18px rgba(0,0,0,.25);white-space:nowrap}
+.rxbar button{width:34px;height:34px;padding:0;border:0;border-radius:50%;background:none;font-size:21px;display:flex;align-items:center;justify-content:center;color:#B45A00}
+.rxbar button.sel{background:#DCEFE5}
+.dark .rxp,.dark .rxbar{background:#2A2D31;border-color:#44484F;color:#EDEFF0}
+.dark .rxbar button{color:#F3A55A}.dark .rxbar button.sel{background:#24483B}
 </style>
 </head>
 <body>
@@ -409,7 +420,7 @@ button:active,button.pressed{scale:.9;filter:brightness(.82);transition-duration
 <script>
 "use strict";
 var KEY = "ishraf_v1";
-var VERSION = 25; // زوّده مع كل تحديث
+var VERSION = 26; // زوّده مع كل تحديث
 var OWNKEY = "ishraf_owner_v1";
 var STAGES = [["bus","ركوب الباص من مصر"],["eg","مطار القاهرة (الذهاب)"],["sa","مطار السعودية (الذهاب)"],["hotel","فندق السعودية"],["haram","مكان التجمع في الحرم"],["mazarat","مزارات مكة"],["nabawi","المسجد النبوي"],["rawda","الروضة الشريفة"],["sa_back","مطار السعودية (العودة)"],["eg_back","مطار القاهرة (العودة)"]];
 var ROOMS = {4:"رباعي", 3:"ثلاثي", 2:"ثنائي", 1:"فردي"};
@@ -474,6 +485,9 @@ function avatar(p, size, nozoom){
   return '<span class="' + cls + '">' + esc(String(p.name || "؟").trim().charAt(0)) + '</span>';
 }
 var ICONS = {
+  chat:'<path d="M21 11.5a8.5 8.5 0 0 1-12.6 7.4L3 21l2.1-5.4A8.5 8.5 0 1 1 21 11.5z"/><path d="M8.5 11.5h.01M12.5 11.5h.01M16.5 11.5h.01"/>',
+  tick:'<path d="M5 13l4 4L19 7"/>',
+  ticks:'<path d="M2 13l4 4L16 7M11 16l1 1L22 7"/>',
   book:'<path d="M12 6C9 4 5 4 3 5v14c2-1 6-1 9 1 3-2 7-2 9-1V5c-2-1-6-1-9 1zM12 6v14"/>',
   edit:'<path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>',
   trash:'<path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v5M14 11v5"/>',
@@ -904,12 +918,12 @@ views.rooms = function(){
 
 views.staff = function(){
   var t = trip(), n = chatUnread(), c = (t.members || []).length || 1;
-  function big(to, icon, title, sub, badge){
-    return '<button class="big-tile' + (badge ? " new" : "") + '" data-a="go" data-v="' + to + '">' + (badge ? '<em>' + badge + '</em>' : '') + '<i>' + icon + '</i><b>' + title + '</b><span>' + sub + '</span></button>';
+  function big(to, icon, title, sub, badge, bg, fg){
+    return '<button class="big-tile' + (badge ? " new" : "") + '" data-a="go" data-v="' + to + '">' + (badge ? '<em>' + badge + '</em>' : '') + '<i style="background:' + bg + ';color:' + fg + '">' + ic(icon) + '</i><b>' + title + '</b><span>' + sub + '</span></button>';
   }
   return '<div class="hubpage">' + head("المشرفين", t.name, "home") + '<main>' +
-    big("chat", "💬", "الشات", n ? "رسايل جديدة: " + n : "كلّم المشرفين", n) +
-    big("team", "👥", "المشرفين", "على الرحلة: " + c, 0) + '</main></div>' + nav("home");
+    big("chat", "chat", "الشات", n ? "رسايل جديدة: " + n : "كلّم المشرفين", n, "#DCEFE5", "#14503C") +
+    big("team", "users", "المشرفين", "على الرحلة: " + c, 0, "#FCEBD7", "#B45A00") + '</main></div>' + nav("home");
 };
 views.team = function(){
   var t = trip(), sups = t.sups || {}, members = t.members || [], rows = "";
@@ -1129,13 +1143,16 @@ function watchItems(id){
   var box = subs[id] = {meta:null, items:null, sent:{}, shown:{}, users:{}, online:{}};
   box.stop = tripRef(id).collection("items").onSnapshot({includeMetadataChanges:true}, function(q){
     if (q.metadata.fromCache) return;
-    var o = {}, notes = {}, users = {}, online = {};
+    var o = {}, notes = {}, users = {}, online = {}, wa = {};
     q.forEach(function(d){
       if (d.id.indexOf("u_") === 0) users[d.id.slice(2)] = d.data().v;
       else if (d.id.indexOf("o_") === 0) online[d.id.slice(2)] = d.data().v;
+      else if (d.id.indexOf("w_") === 0) wa[d.id.slice(2)] = d.data().v || {};
       else (d.id.indexOf("n_") === 0 ? notes : o)[d.id] = d.data().v;
     });
     box.items = o; box.users = users; box.online = online; gotNotes(id, notes); scheduleSync();
+    var sig = stable(wa);
+    if (sig !== box.waSig){ box.waSig = sig; box.wa = wa; if (chat.id === id && chatOpen()) drawChat(); }
     if (!box.beat){ box.beat = true; beatOne(id, !document.hidden); }
     showPresence();
   }, syncError);
@@ -2075,7 +2092,7 @@ document.addEventListener("change", function(e){
   if (e.target.id === "cam" || e.target.id === "gal") readPhoto(f);
   if (e.target.id === "ccam" || e.target.id === "cgal") sendPhoto(f);
 });
-window.addEventListener("hashchange", function(){ closeModal(); ui.sel = null; ui.attach = false; ui.older = false; ui.newAcc = false; ui.missing = false; ui.menu = ""; render(); window.scrollTo(0,0); });
+window.addEventListener("hashchange", function(){ closeModal(); ui.sel = null; ui.rx = null; ui.attach = false; ui.older = false; ui.newAcc = false; ui.missing = false; ui.menu = ""; render(); window.scrollTo(0,0); });
 // ===== شات المشرفين =====
 // الرسايل في chat والصور في pics لوحدها: الصورة بتتحمل مرة واحدة وتتحفظ على الموبايل
 var CHATSEEN = "ishraf_chat_seen_v1", PICS = "ishraf-pics";
@@ -2091,6 +2108,7 @@ function chatUnread(){
   return chat.list.filter(function(m){ return m.by !== user.uid && m.at > seen; }).length;
 }
 function stopChat(){
+  ui.rx = null;
   if (chat.stop) chat.stop();
   chat = {id:null, stop:null, n:50, list:[], loaded:false, err:""}; ui.sel = null;
 }
@@ -2124,10 +2142,48 @@ function listenChat(){
   });
 }
 function chatOpen(){ return location.hash === "#chat"; }
+var REACTS = ["👍","❤️","😂","😮","😢","🤲"];
+function waOf(uid){ var box = subs[chat.id]; return (box && box.wa && box.wa[uid]) || {}; }
+function waSave(tid, v){ return tripRef(tid).collection("items").doc("w_" + user.uid).set({v:v}, {merge:true}); }
+// بنسجل إني قريت لحد آخر رسالة من غيري
+function markRead(){
+  if (!chat.id || !user || document.hidden) return;
+  var last = 0;
+  chat.list.forEach(function(m){ if (m.by !== user.uid && m.at > last) last = m.at; });
+  if (!last || last <= (waOf(user.uid).read || 0) || (chat.readSent || 0) >= last) return;
+  chat.readSent = last;
+  var box = chat;
+  waSave(chat.id, {read:last})["catch"](function(){ box.readSent = 0; });
+}
+// علامة: اتبعتت. علامتين: فيه حد قراها. علامتين أزرق: كل المشرفين قروها
+function ticks(m){
+  if (m.wait) return " 🕓";
+  var t = byId(chat.id), others = ((t && t.members) || []).filter(function(u){ return u !== user.uid; });
+  var n = others.filter(function(u){ return (waOf(u).read || 0) >= m.at; }).length;
+  var all = n && n === others.length;
+  return '<span class="tk' + (all ? " all" : "") + '" aria-label="' + (all ? "الكل قراها" : n ? "اتقرت" : "اتبعتت") + '">' + ic(n ? "ticks" : "tick") + '</span>';
+}
+function myReact(id){
+  if (chat.mine && chat.mine[id] !== undefined) return chat.mine[id];
+  return (waOf(user.uid).rx || {})[id] || "";
+}
+function reactPill(m){
+  var t = byId(chat.id), count = {}, total = 0;
+  ((t && t.members) || []).forEach(function(u){
+    var r = u === user.uid ? myReact(m.id) : (waOf(u).rx || {})[m.id];
+    if (REACTS.indexOf(r) > -1){ count[r] = (count[r] || 0) + 1; total++; }
+  });
+  if (!total) return "";
+  return '<div class="rxp">' + Object.keys(count).join("") + (total > 1 ? " " + total : "") + '</div>';
+}
+function reactBar(m){
+  return '<div class="rxbar">' + REACTS.map(function(r, i){ return '<button class="' + (myReact(m.id) === r ? "sel" : "") + '" data-a="chatReact" data-v="' + esc(m.id) + '|' + i + '">' + r + '</button>'; }).join("") +
+    (isOwner() ? '<button class="del" data-a="chatPick" data-v="' + esc(m.id) + '" aria-label="تحديد للمسح">' + ic("trash") + '</button>' : '') + '</div>';
+}
 function chatArrived(){
   var newest = 0, last = null;
   chat.list.forEach(function(m){ if (m.at > newest) newest = m.at; if (m.by !== user.uid) last = m; });
-  if (chatOpen() && !document.hidden){ setMark(chat.id, "seen", newest); setMark(chat.id, "told", newest); drawChat(); return; }
+  if (chatOpen() && !document.hidden){ setMark(chat.id, "seen", newest); setMark(chat.id, "told", newest); drawChat(); markRead(); return; }
   var marks = chatMarks()[chat.id] || {};
   if (last && last.at > (marks.seen || 0) && last.at > (marks.told || 0)){ setMark(chat.id, "told", last.at); ding(); chatBanner(last); }
   var sig = chat.id + ":" + chatUnread();
@@ -2188,11 +2244,12 @@ function chatMsgs(){
     if (d !== day){ day = d; h += '<div class="cday">' + d + '</div>'; }
     h += '<div class="mrow' + (mine ? " mine" : "") + (on ? " on" : "") + '" data-a="chatTap" data-v="' + esc(m.id) + '">' +
       (ui.sel ? '<span class="chk">' + (on ? "✓" : "") + '</span>' : '') +
+      '<div class="bw">' + (ui.rx === m.id && !ui.sel ? reactBar(m) : '') +
       '<div class="msg' + (m.text.indexOf("⚠️") === 0 ? " sos" : "") + '">' +
       (mine ? '' : '<div class="who2">' + esc(chatName(m)) + '</div>') +
       (m.pic ? '<div class="pic" data-pic="' + esc(m.id) + '">' + (picMem[m.id] ? '<img src="' + picMem[m.id] + '" alt="صورة">' : '⏳') + '</div>' : '') +
       (m.text ? '<div class="txt">' + esc(m.text) + '</div>' : '') +
-      '<div class="mt">' + clock(m.at) + (m.wait ? " 🕓" : "") + '</div></div></div>';
+      '<div class="mt">' + clock(m.at) + (mine ? ticks(m) : "") + '</div></div>' + reactPill(m) + '</div></div>';
   });
   return h;
 }
@@ -2239,7 +2296,7 @@ function chatOpened(){
   var last = chat.list[chat.list.length - 1];
   if (last){ setMark(chat.id, "seen", last.at); setMark(chat.id, "told", last.at); }
   document.getElementById("banner").style.display = "none";
-  toBottom(document.getElementById("msgs")); hydrate();
+  toBottom(document.getElementById("msgs")); hydrate(); markRead();
 }
 
 function chatPost(text, pic){
@@ -2295,6 +2352,7 @@ var chatActions = {
   chatOlder: function(){ ui.older = true; chat.n += 50; chat.loaded = false; listenChat(); },
   chatTap: function(id){
     if (held){ held = false; return; }
+    if (ui.rx){ ui.rx = null; return drawChat(); }
     if (ui.sel){
       if (ui.sel[id]) delete ui.sel[id]; else ui.sel[id] = 1;
       if (!Object.keys(ui.sel).length) ui.sel = null;
@@ -2302,6 +2360,13 @@ var chatActions = {
     }
     if (picMem[id]) modal('<img class="zoomed" src="' + picMem[id] + '" alt="صورة"><button class="btn light" data-a="close">إغلاق</button>');
   },
+  chatReact: function(v){
+    held = false;
+    var x = v.split("|"), id = x[0], r = REACTS[+x[1]], next = myReact(id) === r ? "" : r, box = chat, rx = {};
+    box.mine = box.mine || {}; box.mine[id] = next; ui.rx = null; rx[id] = next; drawChat();
+    waSave(box.id, {rx:rx})["catch"](function(e){ delete box.mine[id]; drawChat(); toast("التفاعل متبعتش"); });
+  },
+  chatPick: function(id){ held = false; ui.rx = null; ui.sel = {}; ui.sel[id] = 1; ui.attach = false; drawChat(true); },
   chatCancel: function(){ ui.sel = null; drawChat(true); },
   chatAll: function(){ chat.list.forEach(function(m){ ui.sel[m.id] = 1; }); drawChat(true); },
   chatDel: function(){
@@ -2332,13 +2397,14 @@ function endHold(){ if (hold){ clearTimeout(hold.timer); hold = null; } }
 document.addEventListener("pointerdown", function(e){
   held = false; endHold();
   var row = e.target.closest && e.target.closest(".mrow");
-  if (!row || ui.sel || !isOwner()) return;
+  if (!row || ui.sel || e.target.closest(".rxbar")) return;
   hold = {x:e.clientX, y:e.clientY, timer:setTimeout(function(){
-    held = true; hold = null; ui.sel = {}; ui.sel[row.getAttribute("data-v")] = 1; ui.attach = false;
+    held = true; hold = null; ui.rx = row.getAttribute("data-v");
     if (document.activeElement) document.activeElement.blur();
     try { if (navigator.vibrate) navigator.vibrate(40); } catch(x){}
-    drawChat(true);
-  }, 500)};
+    drawChat();
+    var bar = document.querySelector(".rxbar"); if (bar) bar.scrollIntoView({block:"nearest"});
+  }, 450)};
 });
 document.addEventListener("pointermove", function(e){ if (hold && (Math.abs(e.clientX - hold.x) > 10 || Math.abs(e.clientY - hold.y) > 10)) endHold(); });
 document.addEventListener("pointerup", endHold);
@@ -2403,7 +2469,7 @@ setTimeout(checkUpdate, 5000);
 // الأيفون محتاج السطر ده عشان حركة الضغط تشتغل
 document.addEventListener("touchstart", function(){}, {passive:true});
 // رسالة بتظهر مرة واحدة بعد كل تحديث مهم (غيّر الرقم والنص)
-var NEWS = {id:"10", text:"جديد: شات المشرفين 💬 هتلاقيه جوه «المشرفين»"};
+var NEWS = {id:"11", text:"جديد في الشات: التفاعل على الرسايل وعلامات القراءة ✅"};
 if (flag("ishraf_news_v1") !== NEWS.id){
   modal('<b class="center">🔔 ' + esc(NEWS.text) + '</b><button class="btn" data-a="newsOk">تمام</button>');
 }
