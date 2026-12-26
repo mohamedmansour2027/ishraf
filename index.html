@@ -435,7 +435,7 @@ button:active,button.pressed{scale:.9;filter:brightness(.82);transition-duration
 <script>
 "use strict";
 var KEY = "ishraf_v1";
-var VERSION = 33; // زوّده مع كل تحديث
+var VERSION = 34; // زوّده مع كل تحديث
 var OWNKEY = "ishraf_owner_v1";
 var STAGES = [["bus","ركوب الباص من مصر"],["eg","مطار القاهرة (الذهاب)"],["sa","مطار السعودية (الذهاب)"],["hotel","فندق السعودية"],["haram","مكان التجمع في الحرم"],["mazarat","مزارات مكة"],["nabawi","المسجد النبوي"],["rawda","الروضة الشريفة"],["sa_back","مطار السعودية (العودة)"],["eg_back","مطار القاهرة (العودة)"]];
 var ROOMS = {4:"رباعي", 3:"ثلاثي", 2:"ثنائي", 1:"فردي"};
@@ -1273,9 +1273,9 @@ function watchItems(id){
     showPresence();
   }, function(e){
     // لو السمع اتقطع بنجرب تاني بدل ما يفضل واقف لحد ما التطبيق يتقفل
-    syncError(e);
     setTimeout(function(){
       if (subs[id] !== box || !user) return;
+      syncError(e);
       var meta = box.meta; watchItems(id); subs[id].meta = meta;
     }, 5000);
   });
@@ -1322,15 +1322,18 @@ function startSync(){
       if (!subs[id] && !(d.metadata && d.metadata.hasPendingWrites)) watchItems(id);
       if (subs[id]) subs[id].meta = data.meta;
     });
+    // رحلة اتمسحت (أو المشرف اتشال منها): بتتشال من عند الكل، وصاحبها كمان
+    var was = db.current, gone = false;
     db.trips = db.trips.filter(function(t){
-      if (!(t.cloud && t.uid === user.uid && !seen[t.id])) return true;
-      drop(t.id); delete nt[t.id]; saveNotes(); added = true;
-      // صاحب الرحلة بتفضل عنده نسخة، وأي مشرف تاني اتشال منها بتتمسح من عنده
-      if (t.owner === user.uid){ t.cloud = false; delete t.code; toast("الرحلة «" + t.name + "» بقت على الموبايل ده بس"); return true; }
-      toast("مبقتش في رحلة «" + t.name + "»"); return false;
+      if (!(t.cloud && t.uid === user.uid && !seen[t.id]) || publishing[t.id]) return true;
+      drop(t.id); delete nt[t.id]; saveNotes(); added = true; gone = gone || t.id === was;
+      toast("رحلة «" + t.name + "» اتمسحت أو اتشلت منها"); return false;
     });
     if (!byId(db.current)) db.current = db.trips.length ? db.trips[0].id : null;
-    persist(); if (added) refresh(); scheduleSync();
+    persist();
+    if (gone){ document.getElementById("banner").style.display = "none"; ui.q = ""; ui.rq = ""; ui.dirty = false; dg = null; go("home"); }
+    else if (added) refresh();
+    scheduleSync();
   }, syncError);
 }
 function stopSync(){
@@ -1868,7 +1871,9 @@ var ownerActions = {
   }
 };
 
+var publishing = {};
 function publishTrip(t){
+  publishing[t.id] = 1;
   if (!t.company && db.company) t.company = db.company;
   var code = newCode(), meta = metaOf(t), uid = user.uid;
   toast("جاري الرفع...");
@@ -1876,8 +1881,8 @@ function publishTrip(t){
   t.cloud = true; t.uid = uid; t.owner = uid; t.code = code; sh[t.id] = {meta:hash(meta), items:{}}; persist(); saveShadow();
   tripRef(t.id).set({owner:uid, members:[uid], code:code, meta:meta})
     .then(function(){ return fs.collection("codes").doc(code).set({trip:t.id}); })
-    .then(function(){ toast("اترفعت"); scheduleSync(); refresh(); })
-    ["catch"](function(e){ t.cloud = false; delete t.code; delete t.owner; persist(); syncError(e); refresh(); });
+    .then(function(){ delete publishing[t.id]; toast("اترفعت"); scheduleSync(); refresh(); })
+    ["catch"](function(e){ delete publishing[t.id]; t.cloud = false; delete t.code; delete t.owner; persist(); syncError(e); refresh(); });
 }
 var autoTried = {};
 function autoPublish(){
