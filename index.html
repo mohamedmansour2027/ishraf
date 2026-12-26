@@ -269,11 +269,14 @@ html.dark{--fill:#3E9B77;--track:#45494F}
 /* شات المشرفين */
 .hubpage{height:100vh;height:100dvh;padding-bottom:calc(64px + env(safe-area-inset-bottom));display:flex;flex-direction:column}
 body.hub,body.chat{padding-bottom:0}
-.hubpage main{flex:1;min-height:0}
-.big-tile{flex:1;min-height:0;position:relative;border:2px solid #fff;background:#fff;border-radius:22px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px}
-.big-tile i{width:110px;height:110px;max-height:50%;aspect-ratio:1;border-radius:32px;background:#DCEFE5;display:flex;align-items:center;justify-content:center;font-style:normal;font-size:54px}
-.big-tile b{font-size:23px;color:#14503C}
-.big-tile span{font-size:14px;color:#52605A}
+.hubpage main{flex:1;min-height:0;display:flex;flex-direction:row;flex-wrap:wrap;justify-content:center;align-content:flex-start;gap:12px;overflow-y:auto}
+.cmpf textarea{direction:rtl;font-size:15px;min-height:110px;margin-bottom:8px}
+.cmp p{margin:6px 0 0;white-space:pre-wrap;overflow-wrap:anywhere}
+.cmp .row{margin:0}
+.big-tile{flex:none;width:calc(50% - 6px);height:200px;position:relative;border:2px solid #fff;background:#fff;border-radius:22px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:8px}
+.big-tile i{width:80px;height:80px;border-radius:24px;background:#DCEFE5;display:flex;align-items:center;justify-content:center;font-style:normal}
+.big-tile b{font-size:19px;color:#14503C}
+.big-tile span{font-size:13px;color:#52605A;text-align:center}
 .big-tile.new{border-color:#E9C97A}
 .big-tile em{position:absolute;top:12px;left:12px;min-width:28px;height:28px;border-radius:14px;background:#B45A00;color:#fff;font-style:normal;font-size:14px;line-height:28px;padding:0 8px}
 .dark .big-tile{background:#2A2D31;border-color:#3A3E44}.dark .big-tile.new{border-color:#E9C97A}.dark .big-tile b{color:#F3D99A}.dark .big-tile span{color:#B7B2A5}.big-tile i svg.ic{width:52%;height:52%;stroke-width:1.8}
@@ -432,7 +435,7 @@ button:active,button.pressed{scale:.9;filter:brightness(.82);transition-duration
 <script>
 "use strict";
 var KEY = "ishraf_v1";
-var VERSION = 28; // زوّده مع كل تحديث
+var VERSION = 29; // زوّده مع كل تحديث
 var OWNKEY = "ishraf_owner_v1";
 var STAGES = [["bus","ركوب الباص من مصر"],["eg","مطار القاهرة (الذهاب)"],["sa","مطار السعودية (الذهاب)"],["hotel","فندق السعودية"],["haram","مكان التجمع في الحرم"],["mazarat","مزارات مكة"],["nabawi","المسجد النبوي"],["rawda","الروضة الشريفة"],["sa_back","مطار السعودية (العودة)"],["eg_back","مطار القاهرة (العودة)"]];
 var ROOMS = {4:"رباعي", 3:"ثلاثي", 2:"ثنائي", 1:"فردي"};
@@ -501,6 +504,7 @@ var ICONS = {
   mic:'<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>',
   play:'<path d="M7 4l13 8-13 8z" fill="currentColor"/>',
   pause:'<path d="M8 5v14M16 5v14"/>',
+  complain:'<path d="M21 15a2 2 0 0 1-2 2H8l-5 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M12 7v4M12 14h.01"/>',
   tick:'<path d="M5 13l4 4L19 7"/>',
   ticks:'<path d="M2 13l4 4L16 7M11 16l1 1L22 7"/>',
   book:'<path d="M12 6C9 4 5 4 3 5v14c2-1 6-1 9 1 3-2 7-2 9-1V5c-2-1-6-1-9 1zM12 6v14"/>',
@@ -932,14 +936,95 @@ views.rooms = function(){
 };
 
 views.staff = function(){
-  var t = trip(), n = chatUnread(), c = (t.members || []).length || 1;
+  ensureCmp();
+  var t = trip(), n = chatUnread(), c = (t.members || []).length || 1, k = cmpNew();
   function big(to, icon, title, sub, badge, bg, fg){
     return '<button class="big-tile' + (badge ? " new" : "") + '" data-a="go" data-v="' + to + '">' + (badge ? '<em>' + badge + '</em>' : '') + '<i style="background:' + bg + ';color:' + fg + '">' + ic(icon) + '</i><b>' + title + '</b><span>' + sub + '</span></button>';
   }
   return '<div class="hubpage">' + head("المشرفين", t.name, "home") + '<main>' +
     big("chat", "chat", "الشات", n ? "رسايل جديدة: " + n : "كلّم المشرفين", n, "#DCEFE5", "#14503C") +
-    big("team", "users", "المشرفين", "على الرحلة: " + c, 0, "#FCEBD7", "#B45A00") + '</main></div>' + nav("home");
+    big("team", "users", "المشرفين", "على الرحلة: " + c, 0, "#FCEBD7", "#B45A00") +
+    big("complaints", "complain", "الشكاوى", k ? "شكاوى جديدة: " + k : isOwner() ? "شكاوى المشرفين" : "ابعت شكوى", k, "#FBE3E1", "#B3261E") + '</main></div>' + nav("home");
 };
+// ===== شكاوى المشرفين: صاحب التطبيق بيشوف الكل، والمشرف بيشوف شكاواه بس =====
+var CMPSEEN = "ishraf_cmp_seen_v1_";
+var cmp = {id:null, stop:null, list:[], loaded:false, err:""};
+function stopCmp(){ if (cmp.stop) cmp.stop(); cmp = {id:null, stop:null, list:[], loaded:false, err:""}; ui.cdraft = ""; }
+function ensureCmp(){
+  var t = trip(), id = t && t.cloud && user && subs[t.id] ? t.id : null;
+  if (id === cmp.id && !(id && cmp.err)) return;
+  if (id !== cmp.id) stopCmp(); else { if (cmp.stop) cmp.stop(); }
+  if (!id) return;
+  cmp.id = id;
+  var box = cmp, ref = tripRef(id).collection("complaints");
+  box.stop = (isOwner() ? ref : ref.where("by", "==", user.uid)).onSnapshot(function(q){
+    if (box !== cmp) return;
+    var list = [];
+    q.forEach(function(d){ var x = d.data(); list.push({id:d.id, by:x.by, who:x.who, text:x.text || "", at:x.at, wait:!!(d.metadata && d.metadata.hasPendingWrites)}); });
+    list.sort(function(a,b){ return b.at - a.at; });
+    var changed = JSON.stringify(list) !== JSON.stringify(box.list) || !box.loaded || box.err;
+    box.list = list; box.loaded = true; box.err = "";
+    if (changed) cmpChanged();
+  }, function(e){
+    if (box !== cmp || box.err) return;
+    box.err = e.code === "permission-denied" ? (isOwner() ? "لازم تنشر قواعد Firestore الجديدة عشان الشكاوى تشتغل." : "الشكاوى لسه متفعلتش. بلّغ صاحب التطبيق.") : "مشكلة في تحميل الشكاوى.";
+    cmpChanged();
+  });
+}
+function cmpChanged(){
+  if (location.hash === "#complaints") drawCmp();
+  else if (location.hash === "#staff") render();
+}
+function cmpNew(){
+  var t = trip(); if (!t || !isOwner() || cmp.id !== t.id) return 0;
+  var seen = +flag(CMPSEEN + t.id) || 0;
+  return cmp.list.filter(function(m){ return m.at > seen && m.by !== user.uid; }).length;
+}
+function cmpList(){
+  if (cmp.err) return '<div class="card center">' + esc(cmp.err) + '</div>';
+  if (!cmp.loaded) return '<div class="card center muted">بيحمّل...</div>';
+  if (!cmp.list.length) return isOwner() ? '<div class="card center muted">مفيش شكاوى.</div>' : '';
+  return cmp.list.map(function(m){
+    var t = trip(), u = t.sups && t.sups[m.by], name = (u && u.name) || m.who || "مشرف";
+    return '<div class="card cmp"><div class="row"><span><b>' + esc(isOwner() ? name : "شكوتك") + '</b><br><span class="muted">' + dayName(m.at) + ' · ' + clock(m.at) + (m.wait ? " 🕓" : "") + '</span></span>' +
+      (isOwner() ? iconBtn("trash", "مسح الشكوى", "cmpDel", m.id, "red") : '') + '</div><p>' + esc(m.text) + '</p></div>';
+  }).join("");
+}
+function drawCmp(){
+  var el = document.getElementById("cmplist"); if (!el) return;
+  el.innerHTML = cmpList();
+  if (cmp.loaded && cmp.list.length) flag(CMPSEEN + cmp.id, String(cmp.list[0].at));
+}
+views.complaints = function(){
+  ensureCmp();
+  var t = trip(), h = head("شكاوى المشرفين", t.name, "staff");
+  if (!t.cloud) return h + '<main><div class="card center">الشكاوى للرحلات المشتركة بين المشرفين.</div><button class="btn" data-a="go" data-v="sync">مشاركة الرحلة</button></main>' + nav("home");
+  if (cmp.loaded && cmp.list.length) flag(CMPSEEN + cmp.id, String(cmp.list[0].at));
+  var form = isOwner() ? '' : '<div class="card cmpf"><textarea id="cmptext" maxlength="1000" placeholder="اكتب شكوتك هنا...">' + esc(ui.cdraft || "") + '</textarea><button class="btn" data-a="cmpSend">ابعت الشكوى</button><div class="muted center">بتوصل لصاحب التطبيق بس، وباقي المشرفين مش بيشوفوها.</div></div>';
+  return h + '<main>' + form + '<div id="cmplist">' + cmpList() + '</div></main>' + nav("home");
+};
+var cmpActions = {
+  cmpSend: function(){
+    var i = document.getElementById("cmptext"), v = i ? i.value.trim() : "";
+    if (!v) return toast("اكتب الشكوى الأول");
+    ensureCmp();
+    if (!cmp.id) return toast("لسه بيحمّل، جرّب تاني");
+    if (cmp.err) return toast(cmp.err);
+    i.value = ""; ui.cdraft = "";
+    tripRef(cmp.id).collection("complaints").doc("g_" + uid()).set({by:user.uid, who:db.supervisor || "مشرف", text:v, at:Date.now()})
+      .then(function(){ toast("الشكوى وصلت"); }, function(e){ toast("الشكوى متبعتتش"); var el = document.getElementById("cmptext"); ui.cdraft = v; if (el && !el.value) el.value = v; });
+    if (!navigator.onLine) toast("مفيش نت. الشكوى هتتبعت لما يرجع، طول ما التطبيق مفتوح");
+  },
+  cmpDel: function(id){
+    if (!isOwner()) return;
+    ask("تمسح الشكوى دي؟", function(){
+      closeModal();
+      if (needOnline()) return;
+      tripRef(cmp.id).collection("complaints").doc(id)["delete"]()["catch"](syncError);
+    });
+  }
+};
+
 views.team = function(){
   var t = trip(), sups = t.sups || {}, members = t.members || [], rows = "";
   function row(name, sub, on){
@@ -989,7 +1074,7 @@ function readPhoto(file){
 function render(){
   var h = location.hash.slice(1).split("/"), name = views[h[0]] ? h[0] : "home";
   if (locked()){ document.body.className = ""; document.getElementById("banner").style.display = "none"; var g = gate(); if (g.indexOf('class="splash"') < 0 || !document.querySelector(".splash")) document.getElementById("app").innerHTML = g; return; }
-  if (!trip() && ["pilgrims","view","edit","stages","check","rooms","staff","team","chat"].indexOf(name) > -1){ toast(isOwner() ? "سجّل عمرة الأول" : "انضم لرحلة الأول"); name = isOwner() ? "trip" : "sync"; h = [name, "new"]; }
+  if (!trip() && ["pilgrims","view","edit","stages","check","rooms","staff","team","chat","complaints"].indexOf(name) > -1){ toast(isOwner() ? "سجّل عمرة الأول" : "انضم لرحلة الأول"); name = isOwner() ? "trip" : "sync"; h = [name, "new"]; }
   document.body.className = name === "home" ? "home" : name === "staff" ? "hub" : name === "chat" ? "chat" : "";
   ensureChat();
   document.getElementById("app").innerHTML = views[name](h[1]);
@@ -1192,7 +1277,7 @@ setInterval(showPresence, 15000);
 document.addEventListener("visibilitychange", function(){ beat(!document.hidden); });
 window.addEventListener("online", function(){ beat(true); showPresence(); });
 window.addEventListener("offline", showPresence);
-function drop(id){ if (chat.id === id) stopChat(); flag("ishraf_chatc_v1_" + id, null); if (subs[id]){ subs[id].stop(); delete subs[id]; } delete sh[id]; saveShadow(); }
+function drop(id){ if (cmp.id === id) stopCmp(); if (chat.id === id) stopChat(); flag("ishraf_chatc_v1_" + id, null); if (subs[id]){ subs[id].stop(); delete subs[id]; } delete sh[id]; saveShadow(); }
 function startSync(){
   unTrips = fs.collection("trips").where("members", "array-contains", user.uid).onSnapshot({includeMetadataChanges:true}, function(q){
     if (q.metadata.fromCache) return;
@@ -1226,6 +1311,7 @@ function startSync(){
   }, syncError);
 }
 function stopSync(){
+  stopCmp();
   if (unTrips){ unTrips(); unTrips = null; }
   Object.keys(subs).forEach(function(id){ subs[id].stop(); delete subs[id]; });
   stopChat();
@@ -1346,6 +1432,7 @@ function refresh(){
   }
   if (page === "edit" || page === "trip" || dg) return;
   if (page === "chat" && !locked() && document.getElementById("msgs")){ ensureChat(); drawChat(); return; }
+  if (page === "complaints" && !locked() && document.getElementById("cmplist")){ ensureCmp(); drawCmp(); return; }
   ui.dirty = false;
   if ((page === "sync" || page === "accounts") && document.activeElement && document.activeElement.tagName === "INPUT") return;
   if (locked() && document.activeElement && document.activeElement.tagName === "INPUT") return;
@@ -1779,7 +1866,7 @@ function deleteCloudTrip(t){
   var id = t.id, ref = tripRef(id), code = t.code, owner = t.owner === user.uid;
   drop(id); t.cloud = false; delete nt[id]; saveNotes();
   var job = !owner ? ref.update({members:firebase.firestore.FieldValue.arrayRemove(user.uid)}) :
-    Promise.all(["chat","pics"].map(function(c){
+    Promise.all(["chat","pics","complaints"].map(function(c){
       return ref.collection(c).get().then(function(q){ return Promise.all(q.docs.map(function(d){ return d.ref["delete"](); })); })["catch"](function(){});
     })).then(function(){ return ref.collection("items").get(); }).then(function(q){ return Promise.all(q.docs.map(function(d){ return d.ref["delete"](); })); })
       .then(function(){ return fs.collection("codes").doc(code)["delete"](); }).then(function(){ return ref["delete"](); });
@@ -2095,6 +2182,7 @@ document.addEventListener("input", function(e){
   var clean = {phone:cleanPhone, passport:cleanPassport, rno:cleanRoom}[e.target.id];
   if (clean){ var v = clean(e.target.value); if (v !== e.target.value) e.target.value = v; }
   if (ui.nf[e.target.id] !== undefined) ui.nf[e.target.id] = e.target.value;
+  if (e.target.id === "cmptext") ui.cdraft = e.target.value;
   if (e.target.id === "cmsg"){ ui.draft = e.target.value; paintSend(); }
   if (e.target.id === "rq"){ ui.rq = e.target.value; document.getElementById("rlist").innerHTML = roomSearch(); }
   if (e.target.id === "q"){ ui.q = e.target.value.trim(); document.getElementById("list").innerHTML = pilgrimList(); }
@@ -2587,7 +2675,7 @@ document.addEventListener("mousedown", function(e){ if (e.target.closest && e.ta
 document.addEventListener("keydown", function(e){ if (e.key === "Enter" && e.target.id === "cmsg" && e.target.value.trim()) chatActions.chatSend(); });
 document.addEventListener("focusin", function(e){ if (e.target.id === "cmsg") setTimeout(function(){ toBottom(document.getElementById("msgs")); }, 300); });
 
-Object.assign(actions, cloudActions, ownerActions, chatActions);
+Object.assign(actions, cloudActions, ownerActions, chatActions, cmpActions);
 load();
 if (!flag(SEENKEY) && db.trips.some(function(t){ return t.cloud; })) flag(SEENKEY, String(Date.now()));
 // التطبيق يبدأ من الرئيسية دايماً، حتى لو الأيقونة محفوظة على صفحة تانية
@@ -2640,7 +2728,7 @@ setTimeout(checkUpdate, 5000);
 // الأيفون محتاج السطر ده عشان حركة الضغط تشتغل
 document.addEventListener("touchstart", function(){}, {passive:true});
 // رسالة بتظهر مرة واحدة بعد كل تحديث مهم (غيّر الرقم والنص)
-var NEWS = {id:"13", text:"اتصلح إرسال الفويس من الأيفون 🎤"};
+var NEWS = {id:"14", text:"جديد: الشكاوى 📝 هتلاقيها جوه «المشرفين»"};
 if (flag("ishraf_news_v1") !== NEWS.id){
   modal('<b class="center">🔔 ' + esc(NEWS.text) + '</b><button class="btn" data-a="newsOk">تمام</button>');
 }
