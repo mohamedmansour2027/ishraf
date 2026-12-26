@@ -121,7 +121,7 @@ body.home{padding-bottom:0}
 .hbody{flex:1;display:flex;flex-direction:column;justify-content:space-between;gap:8px;padding:0 12px 10px;margin-top:-30px;position:relative;z-index:1}
 .trip{background:#fff;border-radius:20px;padding:10px 14px;box-shadow:0 8px 22px rgba(11,48,36,.16)}
 .trip .ib{width:36px;height:36px;background:#EEF3F1}
-.trip .name{font-size:17px;line-height:1.5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.trip .name{font-size:17px;line-height:1.5;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere}
 .trip .hj,.trip .muted{font-size:12px;line-height:1.5}
 .pay{display:flex;justify-content:space-between;font-size:12px;line-height:1.6;margin-top:4px}
 .gbar{height:7px;border-radius:4px;background:#FBE9D6;overflow:hidden}
@@ -354,7 +354,7 @@ html.dark{--fill:#3E9B77;--track:#45494F}
 <script>
 "use strict";
 var KEY = "ishraf_v1";
-var VERSION = 20; // زوّده مع كل تحديث
+var VERSION = 21; // زوّده مع كل تحديث
 var OWNKEY = "ishraf_owner_v1";
 var STAGES = [["bus","ركوب الباص من مصر"],["eg","مطار القاهرة (الذهاب)"],["sa","مطار السعودية (الذهاب)"],["hotel","فندق السعودية"],["haram","مكان التجمع في الحرم"],["mazarat","مزارات مكة"],["nabawi","المسجد النبوي"],["rawda","الروضة الشريفة"],["sa_back","مطار السعودية (العودة)"],["eg_back","مطار القاهرة (العودة)"]];
 var ROOMS = {4:"رباعي", 3:"ثلاثي", 2:"ثنائي", 1:"فردي"};
@@ -595,7 +595,7 @@ views.home = function(){
     var n = done(t, last[0]), c = t.pilgrims.length, pct = c ? Math.round(n / c * 100) : 0;
     var date = t.d + "/" + t.m + "/" + t.y;
     body += '<div class="trip"><div class="row"><div style="flex:1;min-width:0"><div class="name"><b>' + esc(t.name) + '</b></div><div class="muted">' + date + ' م</div><span class="hj">' + esc(hijOf(date)) + '</span></div>' +
-      iconBtn("info", "مواعيد وفنادق", "tripInfo") + (isOwner() ? iconBtn("edit", "تعديل العمرة", "go", "trip/" + t.id) + iconBtn("plus", "عمرة جديدة", "go", "trip/new") : "") +
+      (isOwner() ? iconBtn("edit", "تعديل العمرة", "go", "trip/" + t.id) + iconBtn("plus", "عمرة جديدة", "go", "trip/new") : iconBtn("info", "مواعيد وفنادق", "tripInfo")) +
       (db.trips.length > 1 ? iconBtn("list", "كل الرحلات", "allTrips") : "") + '</div>' +
       '</div>';
     body += '<div class="strip"><div><b>' + c + '</b>معتمر</div><div><b>' + men + '</b>رجال</div><div><b>' + women + '</b>سيدات</div><div class="w"><b>' + kids + '</b>أطفال</div></div>';
