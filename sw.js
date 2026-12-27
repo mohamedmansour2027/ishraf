@@ -1,4 +1,4 @@
-// بيخلي التطبيق يفتح من غير نت: بيجيب الأحدث من النت، ولو مفيش نت ياخد المحفوظ
+// بيخلي التطبيق يفتح على طول ومن غير نت
 var CACHE = "ishraf-v2";
 var FB = "https://www.gstatic.com/firebasejs/13.5.1/firebase-";
 var FILES = ["./", "index.html", "apple-touch-icon.png"];
@@ -29,15 +29,17 @@ self.addEventListener("fetch", function(e){
   var page = e.request.mode === "navigate" && (path === root || path === root + "index.html");
   if (path.slice(-4) === ".apk") return;
   var saved = function(){ return caches.match(e.request, {ignoreSearch:true}).then(function(r){ return r || (page ? caches.match("index.html") : null); }); };
-  // no-cache: نسأل السيرفر كل مرة عشان التحديث يوصل على طول
+  // no-cache: نسأل السيرفر كل مرة عشان التحديث يوصل
   var net = fetch(e.request, ours ? {cache:"no-cache"} : undefined).then(function(r){
     if (r.ok || r.type === "opaque"){ var copy = r.clone(); caches.open(CACHE).then(function(c){ c.put(page ? "index.html" : e.request, copy); }); }
     return r;
   });
   e.waitUntil(net.then(function(){}, function(){}));
-  e.respondWith(new Promise(function(done){
-    // النت الضعيف: بعد 4 ثواني نفتح النسخة المحفوظة
-    var t = page && setTimeout(function(){ saved().then(function(r){ if (r) done(r); }); }, 4000);
-    net.then(function(r){ clearTimeout(t); done(r); }, function(){ clearTimeout(t); saved().then(function(r){ done(r || Response.error()); }); });
-  }));
+  // الصفحة بتفتح من المحفوظ على طول، والنت بيحدّث المحفوظ في الخلفية
+  // (ولو فيه نسخة أحدث، التطبيق نفسه بيطلب التحديث بعد ثواني)
+  if (page){
+    e.respondWith(caches.open(CACHE).then(function(c){ return c.match("index.html"); }).then(function(r){ return r || net; }));
+    return;
+  }
+  e.respondWith(net.catch(function(){ return saved().then(function(r){ return r || Response.error(); }); }));
 });
