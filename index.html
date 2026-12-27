@@ -263,6 +263,7 @@ html.dark{--fill:#3E9B77;--track:#45494F}
 .run s{position:absolute;top:10px;left:0;right:0;height:6px;border-radius:3px;background:#FFDD92;opacity:.35}
 .run b{position:absolute;top:2px;left:calc(50% - 11px);width:22px;height:22px;border-radius:50%;background:#FFDD92;box-shadow:0 0 0 6px #0F4D3A,0 0 18px 6px rgba(243,217,154,.35);animation:glide 1.8s cubic-bezier(.45,0,.55,1) infinite alternate}
 .splash p{margin:0;color:#F3D99A;font-size:17px;animation:fade .9s ease-out both}
+#bootwrap img,#bootwrap .run,#bootwrap p{animation:none}
 @keyframes glide{from{left:0}to{left:calc(100% - 22px)}}
 @keyframes rise{from{opacity:0;transform:translateY(12px) scale(.96)}to{opacity:1;transform:none}}
 @keyframes fade{from{opacity:0}to{opacity:1}}
@@ -443,7 +444,7 @@ button:active,button.pressed{scale:.9;filter:brightness(.82);transition-duration
 <script>
 "use strict";
 var KEY = "ishraf_v1";
-var VERSION = 39; // زوّده مع كل تحديث
+var VERSION = 40; // زوّده مع كل تحديث
 var OWNKEY = "ishraf_owner_v1";
 var STAGES = [["bus","ركوب الباص من مصر"],["eg","مطار القاهرة (الذهاب)"],["sa","مطار السعودية (الذهاب)"],["hotel","فندق السعودية"],["haram","مكان التجمع في الحرم"],["mazarat","مزارات مكة"],["nabawi","المسجد النبوي"],["rawda","الروضة الشريفة"],["sa_back","مطار السعودية (العودة)"],["eg_back","مطار القاهرة (العودة)"]];
 var ROOMS = {4:"رباعي", 3:"ثلاثي", 2:"ثنائي", 1:"فردي"};
