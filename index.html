@@ -270,7 +270,17 @@ html.dark{--fill:#3E9B77;--track:#45494F}
 /* شات المشرفين */
 .hubpage{height:100vh;height:100dvh;padding-bottom:calc(64px + env(safe-area-inset-bottom));display:flex;flex-direction:column}
 body.hub,body.chat{padding-bottom:0}
-.hubpage main{flex:1;min-height:0;display:flex;flex-direction:row;flex-wrap:wrap;justify-content:center;align-content:flex-start;gap:12px;overflow-y:auto}
+.hubpage main{flex:1;min-height:0;display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:minmax(132px,1fr);max-height:640px;gap:10px;overflow-y:auto}
+.hubpage .big-tile{width:auto;height:auto;min-height:0;overflow:hidden;gap:3px}
+.hubpage .big-tile:last-child:nth-child(odd){grid-column:1/-1}
+.hubpage .big-tile i{width:min(72px,8.5vh);height:min(72px,8.5vh);border-radius:28%;flex:none}
+.hubpage .big-tile b{font-size:16px;line-height:1.5}
+.hubpage .big-tile span{line-height:1.4}
+.gtab{display:block;width:100%;text-align:right;font:inherit;font-weight:700;font-size:16px;color:#14503C;background:none;border:0;padding:4px 0}
+.dark .gtab{color:#F3D99A}
+.guide ul{margin:8px 0 2px;padding:0 18px 0 0}
+.guide li{margin-bottom:8px;line-height:1.8}
+.guide h4{margin:12px 0 0;font-size:15px}
 .cmpf textarea{direction:rtl;font-size:15px;min-height:110px;margin-bottom:8px}
 .cmp p{margin:6px 0 0;white-space:pre-wrap;overflow-wrap:anywhere}
 .cmp .row{margin:0}
@@ -444,7 +454,7 @@ button:active,button.pressed{scale:.9;filter:brightness(.82);transition-duration
 <script>
 "use strict";
 var KEY = "ishraf_v1";
-var VERSION = 41; // زوّده مع كل تحديث
+var VERSION = 42; // زوّده مع كل تحديث
 var OWNKEY = "ishraf_owner_v1";
 var STAGES = [["bus","ركوب الباص من مصر"],["eg","مطار القاهرة (الذهاب)"],["sa","مطار السعودية (الذهاب)"],["hotel","فندق السعودية"],["haram","مكان التجمع في الحرم"],["mazarat","مزارات مكة"],["nabawi","المسجد النبوي"],["rawda","الروضة الشريفة"],["sa_back","مطار السعودية (العودة)"],["eg_back","مطار القاهرة (العودة)"]];
 var ROOMS = {4:"رباعي", 3:"ثلاثي", 2:"ثنائي", 1:"فردي"};
@@ -964,7 +974,8 @@ views.staff = function(){
     big("chat", "chat", "الشات", n ? "رسايل جديدة: " + n : "كلّم المشرفين", n, "#DCEFE5", "#14503C") +
     big("team", "users", "المشرفين", "على الرحلة: " + c, 0, "#FCEBD7", "#B45A00") +
     big("complaints", "complain", "الشكاوى والمقترحات", k ? "جديد: " + k : isOwner() ? "اللي وصلك من المشرفين" : "ابعت لمطور التطبيق", k, "#FBE3E1", "#B3261E") +
-    big("sos", "phone", "أرقام الطوارئ", "مصر والسعودية", 0, "#E0ECFA", "#1F5A99") + '</main></div>' + nav("home");
+    big("sos", "phone", "أرقام الطوارئ", "مصر والسعودية", 0, "#E0ECFA", "#1F5A99") +
+    big("guide", "list", "إرشادات المشرف", "المطار والصحة والمشاكل", 0, "#ECE6F8", "#5B3FA0") + '</main></div>' + nav("home");
 };
 // ===== الشكاوى والمقترحات: المشرف يبعت، وصاحب التطبيق بس اللي يقرا ويمسح =====
 var CMPSEEN = "ishraf_fb_seen_v1";
@@ -1100,7 +1111,7 @@ function readPhoto(file){
 function render(){
   var h = location.hash.slice(1).split("/"), name = views[h[0]] ? h[0] : "home";
   if (locked()){ document.body.className = ""; document.getElementById("banner").style.display = "none"; var g = gate(); if (g.indexOf('class="splash"') < 0 || !document.querySelector("#app .splash")) document.getElementById("app").innerHTML = g; return; }
-  if (!trip() && ["pilgrims","view","edit","stages","check","rooms","staff","team","chat","complaints","sos"].indexOf(name) > -1){ toast(can("trip") ? "سجّل عمرة الأول" : "انضم لرحلة الأول"); name = can("trip") ? "trip" : "sync"; h = [name, "new"]; }
+  if (!trip() && ["pilgrims","view","edit","stages","check","rooms","staff","team","chat","complaints","sos","guide"].indexOf(name) > -1){ toast(can("trip") ? "سجّل عمرة الأول" : "انضم لرحلة الأول"); name = can("trip") ? "trip" : "sync"; h = [name, "new"]; }
   document.body.className = name === "home" ? "home" : name === "staff" ? "hub" : name === "chat" ? "chat" : "";
   ensureChat();
   document.getElementById("app").innerHTML = views[name](h[1]);
@@ -1970,7 +1981,7 @@ function deleteCloudTrip(t){
   var id = t.id, ref = tripRef(id), code = t.code, owner = t.owner === user.uid || isOwner();
   drop(id); t.cloud = false; delete nt[id]; saveNotes();
   var job = !owner ? ref.update({members:firebase.firestore.FieldValue.arrayRemove(user.uid)}) :
-    Promise.all(["chat","pics","complaints"].map(function(c){
+    Promise.all(["chat","pics"].map(function(c){
       return ref.collection(c).get().then(function(q){ return Promise.all(q.docs.map(function(d){ return d.ref["delete"](); })); })["catch"](function(){});
     })).then(function(){ return ref.collection("items").get(); }).then(function(q){ return Promise.all(q.docs.map(function(d){ return d.ref["delete"](); })); })
       .then(function(){ return fs.collection("codes").doc(code)["delete"](); }).then(function(){ return ref["delete"](); });
@@ -2398,9 +2409,12 @@ function reactPill(m){
   if (!total) return "";
   return '<div class="rxp">' + Object.keys(count).join("") + (total > 1 ? " " + total : "") + '</div>';
 }
+// المشرف يمسح رسايله هو بس، وصاحب التطبيق يمسح أي رسالة
+function canDel(m){ return !!m && (isOwner() || m.by === myId()); }
+function chatById(id){ return chat.list.filter(function(m){ return m.id === id; })[0]; }
 function reactBar(m){
   return '<div class="rxbar">' + REACTS.map(function(r, i){ return '<button class="' + (myReact(m.id) === r ? "sel" : "") + '" data-a="chatReact" data-v="' + esc(m.id) + '|' + i + '">' + r + '</button>'; }).join("") +
-    '<button class="del" data-a="chatPick" data-v="' + esc(m.id) + '" aria-label="تحديد للمسح">' + ic("trash") + '</button>' + '</div>';
+    (canDel(m) ? '<button class="del" data-a="chatPick" data-v="' + esc(m.id) + '" aria-label="تحديد للمسح">' + ic("trash") + '</button>' : '') + '</div>';
 }
 function chatArrived(){
   var newest = 0, last = null;
@@ -2721,7 +2735,9 @@ var chatActions = {
     if (held){ held = false; return; }
     if (ui.rx){ ui.rx = null; return drawChat(); }
     if (ui.sel){
-      if (ui.sel[id]) delete ui.sel[id]; else ui.sel[id] = 1;
+      if (ui.sel[id]) delete ui.sel[id];
+      else if (canDel(chatById(id))) ui.sel[id] = 1;
+      else return toast("تقدر تمسح رسايلك إنت بس");
       if (!Object.keys(ui.sel).length) ui.sel = null;
       return drawChat(true);
     }
@@ -2733,12 +2749,12 @@ var chatActions = {
     box.mine = box.mine || {}; box.mine[id] = next; ui.rx = null; rx[id] = next; drawChat();
     waSave(box.id, {rx:rx})["catch"](function(e){ delete box.mine[id]; drawChat(); toast("التفاعل متبعتش"); });
   },
-  chatPick: function(id){ held = false; ui.rx = null; ui.sel = {}; ui.sel[id] = 1; ui.attach = false; drawChat(true); },
+  chatPick: function(id){ held = false; if (!canDel(chatById(id))) return; ui.rx = null; ui.sel = {}; ui.sel[id] = 1; ui.attach = false; drawChat(true); },
   chatCancel: function(){ ui.sel = null; drawChat(true); },
-  chatAll: function(){ chat.list.forEach(function(m){ ui.sel[m.id] = 1; }); drawChat(true); },
+  chatAll: function(){ chat.list.forEach(function(m){ if (canDel(m)) ui.sel[m.id] = 1; }); drawChat(true); },
   chatDel: function(){
     if (!ui.sel) return;
-    var list = chat.list.filter(function(m){ return ui.sel[m.id]; });
+    var list = chat.list.filter(function(m){ return ui.sel[m.id] && canDel(m); });
     if (!list.length) return;
     ask("تمسح " + list.length + " رسالة من عند الكل؟", function(){
       if (needOnline()) return;
@@ -2957,7 +2973,118 @@ var sosActions = {
 };
 views.sos = sosPage;
 
-Object.assign(actions, sosActions, bkActions, cloudActions, ownerActions, chatActions, cmpActions);
+// ===== إرشادات المشرف: ثابتة جوه التطبيق وبتفتح من غير نت =====
+// كل قسم: العنوان، وبعده عناوين فرعية ونقط
+var GUIDE = [
+["🤝 التعامل مع المعتمرين", [
+  ["", ["استقبلهم بابتسامة، وعرّفهم بنفسك، وخلي رقمك مع كل واحد.",
+    "قول المواعيد بدري وبوضوح: الميعاد، والمكان، وتلبس إيه، وتجيب إيه. وكررها وابعتها مكتوبة.",
+    "اتفقوا على نقطة تجمع ثابتة في كل مكان.",
+    "عدّ المعتمرين قبل أي تحرك وبعده، واعمل التشيك في التطبيق.",
+    "متعاتبش حد قدام الناس. خده على جنب واتكلم بهدوء.",
+    "متوعدش بحاجة مش في إيدك. قول: هسأل وأرد عليك، وارجعله فعلاً.",
+    "خصوصية المعتمر وبياناته وصوره أمانة."]]]],
+["👴 كبار السن وأصحاب الأمراض", [
+  ["قبل السفر", ["سجّل لكل واحد: أمراضه، وأدويته، ورقم قريب ليه.",
+    "اتأكد إن معاه دوا يكفي الرحلة وزيادة، وفي شنطة اليد مش الشنطة المشحونة."]],
+  ["أثناء الرحلة", ["اديهم الكراسي القريبة من باب الأتوبيس، والغرف القريبة من الأسانسير.",
+    "اطلب الكرسي المتحرك في المطار من قبلها، من خلال شركة الطيران.",
+    "خلي لكل كبير رفيق يتابعه، ومتسيبوش لوحده في الزحمة.",
+    "فكّرهم بمواعيد الدوا والأكل وشرب المية.",
+    "خلي معاه كارت أو سوار فيه اسمه، واسم الفندق، ورقمك."]]]],
+["🧩 حل المشاكل", [
+  ["القاعدة", ["اسمع للآخر، وهدّي، وبعدين رد.",
+    "افصل بين الطرفين لو فيه خلاف، واسمع كل واحد لوحده.",
+    "لو المشكلة أكبر منك، ابعت لصاحب الرحلة على الشات فوراً.",
+    "اكتب اللي حصل: الوقت، والمكان، ومين كان موجود."]],
+  ["الغرفة مش عاجباه", ["شوف السبب، وجرّب تبديل بالتراضي من صفحة التسكين، ومتوعدش بغرفة مش متأكد منها."]],
+  ["تأخير الطيارة أو الأتوبيس", ["بلّغهم بالحقيقة أول بأول، ووفّر المية والقعدة لكبار السن، وطالب الشركة بحقوق التأخير."]]]],
+["🔎 معتمر تاه", [
+  ["", ["اتصل بيه، واسأل رفيقه عن آخر مكان شافه فيه.",
+    "خلي مشرف مع المجموعة، ومشرف يدوّر.",
+    "في الحرم: اسأل رجال الأمن ومراكز إرشاد التائهين.",
+    "لو طوّل، أو كان كبير أو مريض: بلّغ 911 وصاحب الرحلة والشركة السعودية.",
+    "للوقاية: صوّره أول اليوم، واتأكد إن كارت الفندق معاه."]]]],
+["🛂 جواز أو حاجة ضاعت", [
+  ["", ["دوّر في الأتوبيس والغرفة والمطعم الأول.",
+    "اعمل محضر في الشرطة السعودية.",
+    "بلّغ صاحب الرحلة والشركة السعودية.",
+    "تواصل مع القنصلية المصرية بجدة عشان وثيقة السفر.",
+    "احتفظ بصورة من كل جواز وتأشيرة قبل السفر."]]]],
+["🚌 تعب في الأتوبيس أو الفندق", [
+  ["", ["خلي السواق يقف في مكان آمن، ووسّع حوالين المريض وهوّيه.",
+    "ألم في الصدر، أو ضيق نفس، أو إغماء، أو تقل في الكلام أو الحركة: اطلب الإسعاف فوراً.",
+    "مغمى عليه: متشربوش ومتأكلوش حاجة، ونيّمه على جنبه لو بيتنفس.",
+    "مش بيتنفس: اطلب الإسعاف وابدأ الإنعاش لو متدرب، أو امشي على تعليمات الإسعاف.",
+    "مريض سكر دايخ وعرقان وهو فايق: اديله عصير أو سكر، وكلم دكتور.",
+    "متديش حد دوا بتاع حد تاني."]]]],
+["✈️ تعب في المطار أو الطيارة", [
+  ["في المطار", ["بلّغ أقرب موظف، واطلب عيادة المطار.",
+    "لو حالته صعبة، ميسافرش غير لما دكتور يسمح."]],
+  ["في الطيارة", ["نادي المضيفين فوراً، وقولهم أمراضه وأدويته.",
+    "اسمع كلامهم، وخليك جنبه."]]]],
+["🏥 مرض في السعودية", [
+  ["", ["طوارئ: 997 إسعاف، أو 911 في مكة والمدينة. استشارة طبية: 937.",
+    "خد معاه جوازه أو صورته، والتأمين، وأسماء أدويته.",
+    "خلي حد معاه، ومتسيبوش لوحده في المستشفى.",
+    "بلّغ صاحب الرحلة، وهو يطمن أهله.",
+    "لو حالته متسمحش بالرجوع مع الرحلة: بلّغ الشركة السعودية والقنصلية."]]]],
+["☀️ الحر وضربة الشمس", [
+  ["إجهاد حراري", ["دوخة، صداع، عرق كتير، تقلصات.",
+    "دخّله الظل أو التكييف، وخفف هدومه، وشرّبه مية على دفعات."]],
+  ["ضربة شمس (خطر)", ["لخبطة، أو إغماء، أو سخونية شديدة في الجسم.",
+    "اطلب 997 فوراً، وبرّده بالمية والهوا لحد ما يوصلوا. لو مغمى عليه متشربوش."]],
+  ["الوقاية", ["شمسية، ومية طول اليوم، وبلاش مشي في عز الضهر لكبار السن."]]]],
+["🕊️ وفاة معتمر", [
+  ["أول حاجة", ["اهدى، واطلب الإسعاف (997) أو 911، ومتحركش الجثمان لو الوفاة برّه المستشفى.",
+    "الدكتور هو اللي يثبت الوفاة.",
+    "بلّغ صاحب الرحلة والشركة السعودية فوراً."]],
+  ["الإجراءات", ["كلموا القنصلية المصرية بجدة: ‎+966500054094.",
+    "الأهل يتبلغوا بهدوء من صاحب الرحلة.",
+    "قرار الأسرة: الدفن في السعودية، أو نقل الجثمان لمصر. النقل محتاج أوراق وممكن ياخد وقت طويل.",
+    "الورق: جواز المتوفى، وشهادة الوفاة، وموافقة أو توكيل من الأسرة.",
+    "اسأل الشركة عن تغطية التأمين."]],
+  ["متعلقاته", ["اكتب قايمة بيها قدام شهود، وسلمها لأهله بإيصال."]]]],
+["💉 الورق قبل السفر", [
+  ["", ["جواز ساري 6 شهور على الأقل، وتأشيرة.",
+    "شهادة تطعيم الحمى الشوكية الرباعي (ACYW)، قبل السفر بـ10 أيام على الأقل. المقترن صالح 5 سنين، والعادي 3.",
+    "روشتة وتقرير طبي لأي دوا مزمن."]]]],
+["🛫 أمن المطار", [
+  ["", ["روحوا قبل الطيارة بـ3 ساعات على الأقل.",
+    "السوائل في شنطة اليد: العبوة 100 مل بالكتير، في كيس شفاف.",
+    "ممنوع في شنطة اليد: سكاكين، مقصات، وأي حاجة حادة.",
+    "بلاش ولاعات وكبريت وأي مواد قابلة للاشتعال.",
+    "الباور بانك: في شنطة اليد بس، 2 للفرد بالكتير، لحد 100 وات ساعة، ومتشحنوش في الطيارة.",
+    "متهزرش في المطار بكلام عن قنابل أو ممنوعات."]]]],
+["⛔ الممنوعات والتهريب", [
+  ["أهم تحذير", ["محدش ياخد شنطة أو كيس أو دوا أمانة من حد. نبّه عليها كل معتمر.",
+    "المخدرات في السعودية عقوبتها ممكن توصل للإعدام."]],
+  ["أدوية", ["ممنوعة أو مقيدة: الترامادول، والمهدئات زي زاناكس وريفوتريل وفاليوم، وليريكا، وأدوية كحة فيها كودايين.",
+    "المضطر لدوا منها لازم تقرير وروشتة، وتصريح مسبق من هيئة الغذاء والدواء السعودية (نظام CDS) قبل السفر.",
+    "كل دوا في علبته الأصلية، وعلى قد مدة الرحلة."]],
+  ["حاجات تانية", ["الخمور ولحم الخنزير.",
+    "الأعمال والأحجبة وأي حاجة ليها علاقة بالسحر.",
+    "المنشورات والشعارات السياسية."]]]],
+["🧳 الوزن والفلوس وزمزم", [
+  ["الوزن", ["حسب التذكرة وشركة الطيران. اعرفه وبلّغهم بيه قبلها.",
+    "حط على كل شنطة اسم ورقم وعلامة مميزة.",
+    "الفلوس والدهب والأدوية والورق في شنطة اليد."]],
+  ["الفلوس", ["خروج من مصر: لحد 10 آلاف دولار أو ما يعادلها، و10 آلاف جنيه مصري.",
+    "السعودية: اللي معاه أكتر من 60 ألف ريال أو قيمتها لازم يفصح."]],
+  ["زمزم", ["عبوة 5 لتر مقفولة من منافذ البيع المعتمدة، حسب شروط شركة الطيران.",
+    "متتحطش جوه الشنط."]]]]
+];
+views.guide = function(){
+  return head("إرشادات المشرف", "دوس على القسم اللي عايزه", "staff") + '<main>' + GUIDE.map(function(g, i){
+    var open = ui.guide === i;
+    return '<div class="card guide"><button class="gtab" data-a="guideTab" data-v="' + i + '" aria-expanded="' + open + '">' + g[0] + '</button>' +
+      (open ? g[1].map(function(p){ return (p[0] ? '<h4>' + p[0] + '</h4>' : '') + '<ul><li>' + p[1].join('</li><li>') + '</li></ul>'; }).join("") : '') + '</div>';
+  }).join("") + '<button class="btn gold" data-a="go" data-v="sos">📞 أرقام الطوارئ</button>' +
+    '<div class="muted center">إرشادات عامة، ومش بديل عن الدكتور. قواعد المطار والسعودية بتتغير، فراجعها مع الشركة قبل كل رحلة. آخر مراجعة: ديسمبر 2026.</div></main>' + nav("home");
+};
+var guideActions = { guideTab: function(v){ ui.guide = ui.guide === +v ? null : +v; render(); } };
+
+Object.assign(actions, guideActions, sosActions, bkActions, cloudActions, ownerActions, chatActions, cmpActions);
 load();
 if (!flag(SEENKEY) && db.trips.some(function(t){ return t.cloud; })) flag(SEENKEY, String(Date.now()));
 // التطبيق يبدأ من الرئيسية دايماً، حتى لو الأيقونة محفوظة على صفحة تانية
@@ -3011,7 +3138,7 @@ setTimeout(function(){ var b = document.getElementById("bootwrap"); if (b) b.rem
 // الأيفون محتاج السطر ده عشان حركة الضغط تشتغل
 document.addEventListener("touchstart", function(){}, {passive:true});
 // رسالة بتظهر مرة واحدة بعد كل تحديث مهم (غيّر الرقم والنص)
-var NEWS = {id:"16", text:"جديد: تقدر تمسح رسايل الشات، وتبعت شكوى أو اقتراح لمطور التطبيق"};
+var NEWS = {id:"17", text:"جديد: إرشادات المشرف 📘 هتلاقيها جوه «المشرفين»"};
 if (flag("ishraf_news_v1") !== NEWS.id){
   modal('<b class="center">🔔 ' + esc(NEWS.text) + '</b><button class="btn" data-a="newsOk">تمام</button>');
 }
