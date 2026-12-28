@@ -469,7 +469,7 @@ button:active,button.pressed{scale:.9;filter:brightness(.82);transition-duration
 <script>
 "use strict";
 var KEY = "ishraf_v1";
-var VERSION = 45; // زوّده مع كل تحديث
+var VERSION = 46; // زوّده مع كل تحديث
 var OWNKEY = "ishraf_owner_v1";
 var STAGES = [["bus","ركوب الباص من مصر"],["eg","مطار القاهرة (الذهاب)"],["sa","مطار السعودية (الذهاب)"],["hotel","فندق السعودية"],["haram","مكان التجمع في الحرم"],["mazarat","مزارات مكة"],["nabawi","المسجد النبوي"],["rawda","الروضة الشريفة"],["sa_back","مطار السعودية (العودة)"],["eg_back","مطار القاهرة (العودة)"]];
 var ROOMS = {4:"رباعي", 3:"ثلاثي", 2:"ثنائي", 1:"فردي"};
@@ -576,6 +576,7 @@ function nav(cur){
   if (t){
     badge = {stages:t.pilgrims.length - done(t, curStage(t)[0]), rooms:freeList(ui.city).length};
   }
+  badge.settings = unread();
   return '<nav>' + [["home","الرئيسية","home"],["pilgrims","المعتمرين","users"],["stages","التشيك","check"],["rooms","التسكين","bed"],["settings","الإعدادات","gear"]].map(function(x){
     return '<button data-a="go" data-v="' + x[0] + '" class="' + (x[0] === cur ? "sel" : "") + '">' + ic(x[2]) + x[1] + (badge[x[0]] ? '<em>' + badge[x[0]] + '</em>' : '') + '</button>';
   }).join("") + '</nav>';
@@ -715,8 +716,9 @@ function journey(t){
 }
 views.home = function(){
   ui.fromSet = false;
+  ensureCmp();
   var t = trip();
-  var h = '<div class="hero"><div class="top"><div class="grow" style="flex:1;min-width:0"><h1>' + esc((t && t.company) || db.company || "إشراف") + '</h1><div class="sup">المشرف: ' + esc(db.supervisor || "—") + ' <span style="font-size:10px;opacity:.6;white-space:nowrap">· نسخة ' + VERSION + '</span></div></div>' + iconBtn(isDark() ? "sun" : "moon", isDark() ? "الوضع العادي" : "الوضع الليلي", "toggleDark") + iconBtn("cloud", "مشاركة المشرفين", "go", "sync") + iconBtn("edit", "تعديل بيانات المشرف", "editInfo") + '</div>' +
+  var h = '<div class="hero"><div class="top"><div class="grow" style="flex:1;min-width:0"><h1>' + esc((t && t.company) || db.company || "إشراف") + '</h1><div class="sup">المشرف: ' + esc(db.supervisor || "—") + ' <span style="font-size:10px;opacity:.6;white-space:nowrap">· نسخة ' + VERSION + '</span></div></div>' + iconBtn(isDark() ? "sun" : "moon", isDark() ? "الوضع العادي" : "الوضع الليلي", "toggleDark") + iconBtn("edit", "تعديل بيانات المشرف", "editInfo") + '</div>' +
     '<div class="time"><div><div class="clk" id="clock">' + clockText() + '</div>' + (cairoOk ? '<span class="tz">بتوقيت القاهرة</span>' : '') + '</div><div class="dt" id="today">' + todayText() + '</div></div></div>';
   var body = "";
   if (!storageOk) body += '<div class="card warn">تنبيه: البيانات مش بتتحفظ. فعّل DomStorage.</div>';
@@ -736,8 +738,8 @@ views.home = function(){
       tile("addUser", "إضافة معتمر", "edit/new", "#DCEFE5", "#14503C") +
       tile("check", "التشيك", "check/" + last[0], "#E0ECFA", "#1F5A99", "", c - n) +
       tile("bed", "التسكين", "rooms", "#EEE5F8", "#6A3D9A", "", freeList(ui.city).length) +
-      tile("users", "المشرفين", "staff", "#FCEBD7", "#B45A00", "", chatUnread()) +
-      tile("bell", "الإشعارات", "notes", "#DFF1F1", "#0F6B6B", "", unread()) +
+      tile("users", "المشرفين", "staff", "#FCEBD7", "#B45A00", "", cmpNew()) +
+      tile("chat", "الشات", "chat", "#DCEFE5", "#14503C", "", chatUnread()) +
       tile("book", "الأذكار", "guide", "#FBF0CF", "#8A6A14") + '</div>';
     body += journey(t);
   } else {
@@ -983,12 +985,11 @@ views.rooms = function(){
 
 views.staff = function(){
   ensureCmp();
-  var t = trip(), n = chatUnread(), c = (t.members || []).length || 1, k = cmpNew();
+  var t = trip(), c = (t.members || []).length || 1, k = cmpNew();
   function big(to, icon, title, sub, badge, bg, fg){
     return '<button class="big-tile' + (badge ? " new" : "") + '" data-a="go" data-v="' + to + '">' + (badge ? '<em>' + badge + '</em>' : '') + '<i style="background:' + bg + ';color:' + fg + '">' + ic(icon) + '</i><b>' + title + '</b><span>' + sub + '</span></button>';
   }
   return '<div class="hubpage">' + head("المشرفين", t.name, "home") + '<main>' +
-    big("chat", "chat", "الشات", n ? "رسايل جديدة: " + n : "كلّم المشرفين", n, "#DCEFE5", "#14503C") +
     big("team", "users", "المشرفين", "على الرحلة: " + c, 0, "#FCEBD7", "#B45A00") +
     big("complaints", "complain", "الشكاوى والمقترحات", k ? "جديد: " + k : isOwner() ? "اللي وصلك من المشرفين" : "ابعت لمطور التطبيق", k, "#FBE3E1", "#B3261E") +
     big("sos", "phone", "أرقام الطوارئ", "مصر والسعودية", 0, "#E0ECFA", "#1F5A99") +
@@ -1021,7 +1022,7 @@ function ensureCmp(){
 }
 function cmpChanged(){
   if (location.hash === "#complaints") drawCmp();
-  else if (location.hash === "#staff") render();
+  else if (location.hash === "#staff" || location.hash === "#home") render();
 }
 function cmpNew(){
   if (!isOwner() || !cmp.id) return 0;
@@ -1484,7 +1485,7 @@ views.notes = function(){
   if (changed) saveNotes();
   document.getElementById("banner").style.display = "none";
   all.sort(function(a,b){ return b.x.at - a.x.at; });
-  return head("الإشعارات", "اللي عمله باقي المشرفين", "home") + '<main><button class="btn light" data-a="toggleSound">' + (flag(MUTEKEY) ? "🔕 الصوت مقفول · دوس تشغّله" : "🔔 الصوت شغال · دوس تقفله") + '</button>' + (acc.owner && all.length ? '<button class="btn red" data-a="clearNotes">مسح كل الإشعارات</button>' : '') + (all.length ? all.map(function(a){
+  return head("الإشعارات", "اللي عمله باقي المشرفين", ui.fromSet ? "settings" : "home") + '<main><button class="btn light" data-a="toggleSound">' + (flag(MUTEKEY) ? "🔕 الصوت مقفول · دوس تشغّله" : "🔔 الصوت شغال · دوس تقفله") + '</button>' + (acc.owner && all.length ? '<button class="btn red" data-a="clearNotes">مسح كل الإشعارات</button>' : '') + (all.length ? all.map(function(a){
     return '<div class="card' + (a.isNew ? " cur" : "") + '"><div class="row"><b>' + esc(nameOf(a.tid, a.x)) + '</b><span class="muted">' + when(a.x.at) + '</span></div><div>' + esc(a.x.text) + '</div>' + (db.trips.length > 1 ? '<div class="muted">' + esc(a.trip) + '</div>' : '') + (acc.owner ? '<div style="text-align:left">' + iconBtn("trash", "مسح الإشعار", "delNote", a.tid + "|" + a.x.id, "red") + '</div>' : '') + '</div>';
   }).join("") : '<div class="card center muted">مفيش إشعارات لسه. بتظهر هنا لما مشرف تاني يعمل حاجة في رحلة مشتركة.</div>') + '</main>' + nav("home");
 };
@@ -1555,7 +1556,9 @@ views.settings = function(){
   var name = db.supervisor || "مشرف", mail = user ? user.email : "";
   var h = head("الإعدادات", esc((trip() && trip().company) || db.company || "إشراف"), "home") + '<main>' +
     '<div class="sme"><u>' + esc(name.trim().charAt(0)) + '</u><span class="stxt"><b>' + esc(name) + '</b><small>' + esc(mail) + '</small></span></div>';
+  var un = unread();
   h += setGroup("التطبيق", [
+    setRow("bell", "#DDF0F0", "#0E6666", "الإشعارات", un ? "جديد: " + un : "اللي عمله باقي المشرفين", "goSet", "notes"),
     setRow("sun", "#FBF0CF", "#8A6A14", "الوضع الليلي", isDark() ? "شغال" : "مقفول", "toggleDark", "", swch(isDark())),
     setRow("bell", "#DDF0F0", "#0E6666", "صوت الإشعارات", flag(MUTEKEY) ? "مقفول" : "شغال", "toggleSound", "", swch(!flag(MUTEKEY)))]);
   h += setGroup("الحساب والرحلة", [
@@ -2542,7 +2545,7 @@ function chatHead(t){
     return '<button class="back" data-a="chatCancel" aria-label="إلغاء">✕</button><div class="grow"><h1>محدد ' + n + '</h1><small>دوس على الرسايل اللي عايز تمسحها</small></div>' +
       iconBtn("trash", "مسح المحدد", "chatDel", "", "red");
   }
-  return '<button class="back" data-a="go" data-v="staff" aria-label="رجوع">›</button><div class="grow"><h1>شات المشرفين</h1><small>' + esc(t.name) + ' · المشرفين: ' + (t.members || []).length + '</small></div>';
+  return '<button class="back" data-a="go" data-v="home" aria-label="رجوع">›</button><div class="grow"><h1>شات المشرفين</h1><small>' + esc(t.name) + ' · المشرفين: ' + (t.members || []).length + '</small></div>';
 }
 function sendIcon(){ return String(ui.draft || "").trim() ? '<svg viewBox="0 0 24 24"><path d="M21 3L2 12l19 9-4-9z"/></svg>' : ic("mic"); }
 function paintSend(){ var b = document.getElementById("csend"); if (!b) return; b.innerHTML = sendIcon(); b.setAttribute("aria-label", String(ui.draft || "").trim() ? "ابعت" : "سجّل فويس"); }
@@ -2575,7 +2578,7 @@ function drawChat(foot){
 }
 views.chat = function(){
   var t = trip();
-  if (!t.cloud) return head("شات المشرفين", t.name, "staff") + '<main><div class="card center">الشات للرحلات المشتركة بين المشرفين.</div><button class="btn" data-a="go" data-v="sync">مشاركة الرحلة</button></main>';
+  if (!t.cloud) return head("شات المشرفين", t.name, "home") + '<main><div class="card center">الشات للرحلات المشتركة بين المشرفين.</div><button class="btn" data-a="go" data-v="sync">مشاركة الرحلة</button></main>';
   return '<div class="chatpage"><header id="chead">' + chatHead(t) + '</header><div id="msgs">' + chatMsgs() + '</div><div id="cfoot">' + chatFoot() + '</div></div>';
 };
 function chatOpened(){
@@ -3183,7 +3186,7 @@ setTimeout(function(){ var b = document.getElementById("bootwrap"); if (b) b.rem
 // الأيفون محتاج السطر ده عشان حركة الضغط تشتغل
 document.addEventListener("touchstart", function(){}, {passive:true});
 // رسالة بتظهر مرة واحدة بعد كل تحديث مهم (غيّر الرقم والنص)
-var NEWS = {id:"18", text:"جديد: صفحة الإعدادات ⚙️ في الشريط اللي تحت"};
+var NEWS = {id:"19", text:"جديد: الشات بقى في الرئيسية 💬 والإشعارات في الإعدادات"};
 if (flag("ishraf_news_v1") !== NEWS.id){
   modal('<b class="center">🔔 ' + esc(NEWS.text) + '</b><button class="btn" data-a="newsOk">تمام</button>');
 }
