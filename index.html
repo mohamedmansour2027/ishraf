@@ -278,9 +278,9 @@ body.hub,body.chat{padding-bottom:0}
 .hubpage .big-tile span{line-height:1.4}
 .gtab{display:block;width:100%;text-align:right;font:inherit;font-weight:700;font-size:16px;color:#14503C;background:none;border:0;padding:4px 0}
 .dark .gtab{color:#F3D99A}
-.guide ul{margin:8px 0 2px;padding:0 18px 0 0}
-.guide li{margin-bottom:8px;line-height:1.8}
-.guide h4{margin:12px 0 0;font-size:15px}
+.tips ul{margin:8px 0 2px;padding:0 18px 0 0}
+.tips li{margin-bottom:8px;line-height:1.8}
+.tips h4{margin:12px 0 0;font-size:15px}
 .cmpf textarea{direction:rtl;font-size:15px;min-height:110px;margin-bottom:8px}
 .cmp p{margin:6px 0 0;white-space:pre-wrap;overflow-wrap:anywhere}
 .cmp .row{margin:0}
@@ -454,7 +454,7 @@ button:active,button.pressed{scale:.9;filter:brightness(.82);transition-duration
 <script>
 "use strict";
 var KEY = "ishraf_v1";
-var VERSION = 42; // زوّده مع كل تحديث
+var VERSION = 43; // زوّده مع كل تحديث
 var OWNKEY = "ishraf_owner_v1";
 var STAGES = [["bus","ركوب الباص من مصر"],["eg","مطار القاهرة (الذهاب)"],["sa","مطار السعودية (الذهاب)"],["hotel","فندق السعودية"],["haram","مكان التجمع في الحرم"],["mazarat","مزارات مكة"],["nabawi","المسجد النبوي"],["rawda","الروضة الشريفة"],["sa_back","مطار السعودية (العودة)"],["eg_back","مطار القاهرة (العودة)"]];
 var ROOMS = {4:"رباعي", 3:"ثلاثي", 2:"ثنائي", 1:"فردي"};
@@ -975,7 +975,7 @@ views.staff = function(){
     big("team", "users", "المشرفين", "على الرحلة: " + c, 0, "#FCEBD7", "#B45A00") +
     big("complaints", "complain", "الشكاوى والمقترحات", k ? "جديد: " + k : isOwner() ? "اللي وصلك من المشرفين" : "ابعت لمطور التطبيق", k, "#FBE3E1", "#B3261E") +
     big("sos", "phone", "أرقام الطوارئ", "مصر والسعودية", 0, "#E0ECFA", "#1F5A99") +
-    big("guide", "list", "إرشادات المشرف", "المطار والصحة والمشاكل", 0, "#ECE6F8", "#5B3FA0") + '</main></div>' + nav("home");
+    big("tips", "list", "إرشادات المشرف", "المطار والصحة والمشاكل", 0, "#ECE6F8", "#5B3FA0") + '</main></div>' + nav("home");
 };
 // ===== الشكاوى والمقترحات: المشرف يبعت، وصاحب التطبيق بس اللي يقرا ويمسح =====
 var CMPSEEN = "ishraf_fb_seen_v1";
@@ -1111,7 +1111,7 @@ function readPhoto(file){
 function render(){
   var h = location.hash.slice(1).split("/"), name = views[h[0]] ? h[0] : "home";
   if (locked()){ document.body.className = ""; document.getElementById("banner").style.display = "none"; var g = gate(); if (g.indexOf('class="splash"') < 0 || !document.querySelector("#app .splash")) document.getElementById("app").innerHTML = g; return; }
-  if (!trip() && ["pilgrims","view","edit","stages","check","rooms","staff","team","chat","complaints","sos","guide"].indexOf(name) > -1){ toast(can("trip") ? "سجّل عمرة الأول" : "انضم لرحلة الأول"); name = can("trip") ? "trip" : "sync"; h = [name, "new"]; }
+  if (!trip() && ["pilgrims","view","edit","stages","check","rooms","staff","team","chat","complaints","sos","tips"].indexOf(name) > -1){ toast(can("trip") ? "سجّل عمرة الأول" : "انضم لرحلة الأول"); name = can("trip") ? "trip" : "sync"; h = [name, "new"]; }
   document.body.className = name === "home" ? "home" : name === "staff" ? "hub" : name === "chat" ? "chat" : "";
   ensureChat();
   document.getElementById("app").innerHTML = views[name](h[1]);
@@ -2975,7 +2975,7 @@ views.sos = sosPage;
 
 // ===== إرشادات المشرف: ثابتة جوه التطبيق وبتفتح من غير نت =====
 // كل قسم: العنوان، وبعده عناوين فرعية ونقط
-var GUIDE = [
+var TIPS = [
 ["🤝 التعامل مع المعتمرين", [
   ["", ["استقبلهم بابتسامة، وعرّفهم بنفسك، وخلي رقمك مع كل واحد.",
     "قول المواعيد بدري وبوضوح: الميعاد، والمكان، وتلبس إيه، وتجيب إيه. وكررها وابعتها مكتوبة.",
@@ -3074,17 +3074,17 @@ var GUIDE = [
   ["زمزم", ["عبوة 5 لتر مقفولة من منافذ البيع المعتمدة، حسب شروط شركة الطيران.",
     "متتحطش جوه الشنط."]]]]
 ];
-views.guide = function(){
-  return head("إرشادات المشرف", "دوس على القسم اللي عايزه", "staff") + '<main>' + GUIDE.map(function(g, i){
-    var open = ui.guide === i;
-    return '<div class="card guide"><button class="gtab" data-a="guideTab" data-v="' + i + '" aria-expanded="' + open + '">' + g[0] + '</button>' +
+views.tips = function(){
+  return head("إرشادات المشرف", "دوس على القسم اللي عايزه", "staff") + '<main>' + TIPS.map(function(g, i){
+    var open = ui.tip === i;
+    return '<div class="card tips"><button class="gtab" data-a="tipTab" data-v="' + i + '" aria-expanded="' + open + '">' + g[0] + '</button>' +
       (open ? g[1].map(function(p){ return (p[0] ? '<h4>' + p[0] + '</h4>' : '') + '<ul><li>' + p[1].join('</li><li>') + '</li></ul>'; }).join("") : '') + '</div>';
   }).join("") + '<button class="btn gold" data-a="go" data-v="sos">📞 أرقام الطوارئ</button>' +
     '<div class="muted center">إرشادات عامة، ومش بديل عن الدكتور. قواعد المطار والسعودية بتتغير، فراجعها مع الشركة قبل كل رحلة. آخر مراجعة: ديسمبر 2026.</div></main>' + nav("home");
 };
-var guideActions = { guideTab: function(v){ ui.guide = ui.guide === +v ? null : +v; render(); } };
+var tipActions = { tipTab: function(v){ ui.tip = ui.tip === +v ? null : +v; render(); } };
 
-Object.assign(actions, guideActions, sosActions, bkActions, cloudActions, ownerActions, chatActions, cmpActions);
+Object.assign(actions, tipActions, sosActions, bkActions, cloudActions, ownerActions, chatActions, cmpActions);
 load();
 if (!flag(SEENKEY) && db.trips.some(function(t){ return t.cloud; })) flag(SEENKEY, String(Date.now()));
 // التطبيق يبدأ من الرئيسية دايماً، حتى لو الأيقونة محفوظة على صفحة تانية
