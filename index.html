@@ -444,7 +444,7 @@ button:active,button.pressed{scale:.9;filter:brightness(.82);transition-duration
 <script>
 "use strict";
 var KEY = "ishraf_v1";
-var VERSION = 40; // زوّده مع كل تحديث
+var VERSION = 41; // زوّده مع كل تحديث
 var OWNKEY = "ishraf_owner_v1";
 var STAGES = [["bus","ركوب الباص من مصر"],["eg","مطار القاهرة (الذهاب)"],["sa","مطار السعودية (الذهاب)"],["hotel","فندق السعودية"],["haram","مكان التجمع في الحرم"],["mazarat","مزارات مكة"],["nabawi","المسجد النبوي"],["rawda","الروضة الشريفة"],["sa_back","مطار السعودية (العودة)"],["eg_back","مطار القاهرة (العودة)"]];
 var ROOMS = {4:"رباعي", 3:"ثلاثي", 2:"ثنائي", 1:"فردي"};
@@ -963,31 +963,31 @@ views.staff = function(){
   return '<div class="hubpage">' + head("المشرفين", t.name, "home") + '<main>' +
     big("chat", "chat", "الشات", n ? "رسايل جديدة: " + n : "كلّم المشرفين", n, "#DCEFE5", "#14503C") +
     big("team", "users", "المشرفين", "على الرحلة: " + c, 0, "#FCEBD7", "#B45A00") +
-    big("complaints", "complain", "الشكاوى", k ? "شكاوى جديدة: " + k : "شكاوى المشرفين", k, "#FBE3E1", "#B3261E") +
+    big("complaints", "complain", "الشكاوى والمقترحات", k ? "جديد: " + k : isOwner() ? "اللي وصلك من المشرفين" : "ابعت لمطور التطبيق", k, "#FBE3E1", "#B3261E") +
     big("sos", "phone", "أرقام الطوارئ", "مصر والسعودية", 0, "#E0ECFA", "#1F5A99") + '</main></div>' + nav("home");
 };
-// ===== شكاوى المشرفين: كل المشرفين بيشوفوها ويكتبوا، والمسح لصاحب التطبيق =====
-var CMPSEEN = "ishraf_cmp_seen_v1_";
+// ===== الشكاوى والمقترحات: المشرف يبعت، وصاحب التطبيق بس اللي يقرا ويمسح =====
+var CMPSEEN = "ishraf_fb_seen_v1";
 var cmp = {id:null, stop:null, list:[], loaded:false, err:""};
 function stopCmp(){ if (cmp.stop) cmp.stop(); cmp = {id:null, stop:null, list:[], loaded:false, err:""}; ui.cdraft = ""; }
 function ensureCmp(){
-  var t = trip(), id = t && t.cloud && user && subs[t.id] ? t.id : null;
+  var id = isOwner() && user && fs ? user.uid : null;
   if (id === cmp.id && !(id && cmp.err)) return;
   if (id !== cmp.id) stopCmp(); else { if (cmp.stop) cmp.stop(); }
   if (!id) return;
   cmp.id = id;
-  var box = cmp, ref = tripRef(id).collection("complaints");
-  box.stop = ref.onSnapshot(function(q){
+  var box = cmp;
+  box.stop = fs.collection("feedback").onSnapshot(function(q){
     if (box !== cmp) return;
     var list = [];
-    q.forEach(function(d){ var x = d.data(); list.push({id:d.id, by:x.by, who:x.who, text:x.text || "", at:x.at, wait:!!(d.metadata && d.metadata.hasPendingWrites)}); });
+    q.forEach(function(d){ var x = d.data(); list.push({id:d.id, who:x.who, trip:x.trip, text:x.text || "", at:x.at}); });
     list.sort(function(a,b){ return b.at - a.at; });
     var changed = JSON.stringify(list) !== JSON.stringify(box.list) || !box.loaded || box.err;
     box.list = list; box.loaded = true; box.err = "";
     if (changed) cmpChanged();
   }, function(e){
     if (box !== cmp || box.err) return;
-    box.err = e.code === "permission-denied" ? (isOwner() ? "لازم تنشر قواعد Firestore الجديدة عشان الشكاوى تشتغل." : "الشكاوى لسه متفعلتش. بلّغ صاحب التطبيق.") : "مشكلة في تحميل الشكاوى.";
+    box.err = e.code === "permission-denied" ? "لازم تنشر قواعد Firestore الجديدة عشان الشكاوى تشتغل." : "مشكلة في تحميل الشكاوى.";
     cmpChanged();
   });
 }
@@ -996,51 +996,56 @@ function cmpChanged(){
   else if (location.hash === "#staff") render();
 }
 function cmpNew(){
-  var t = trip(); if (!t || !user || cmp.id !== t.id) return 0;
-  var seen = +flag(CMPSEEN + t.id) || 0;
-  return cmp.list.filter(function(m){ return m.at > seen && m.by !== user.uid; }).length;
+  if (!isOwner() || !cmp.id) return 0;
+  var seen = +flag(CMPSEEN) || 0;
+  return cmp.list.filter(function(m){ return m.at > seen; }).length;
 }
+function cmpSeen(){ if (cmp.loaded && cmp.list.length) flag(CMPSEEN, String(cmp.list[0].at)); }
 function cmpList(){
   if (cmp.err) return '<div class="card center">' + esc(cmp.err) + '</div>';
   if (!cmp.loaded) return '<div class="card center muted">بيحمّل...</div>';
-  if (!cmp.list.length) return '<div class="card center muted">مفيش شكاوى.</div>';
+  if (!cmp.list.length) return '<div class="card center muted">مفيش شكاوى أو مقترحات.</div>';
   return cmp.list.map(function(m){
-    var t = trip(), u = t.sups && t.sups[m.by], name = (u && u.name) || m.who || "مشرف";
-    return '<div class="card cmp"><div class="row"><span><b>' + esc(user && m.by === user.uid ? name + " (أنا)" : name) + '</b><br><span class="muted">' + dayName(m.at) + ' · ' + clock(m.at) + (m.wait ? " 🕓" : "") + '</span></span>' +
-      (isOwner() ? iconBtn("trash", "مسح الشكوى", "cmpDel", m.id, "red") : '') + '</div><p>' + esc(m.text) + '</p></div>';
+    return '<div class="card cmp"><div class="row"><span><b>' + esc(m.who || "مشرف") + '</b><br><span class="muted">' + (m.trip ? esc(m.trip) + ' · ' : '') + dayName(m.at) + ' · ' + clock(m.at) + '</span></span>' +
+      iconBtn("trash", "مسح", "cmpDel", m.id, "red") + '</div><p>' + esc(m.text) + '</p></div>';
   }).join("");
 }
 function drawCmp(){
   var el = document.getElementById("cmplist"); if (!el) return;
   el.innerHTML = cmpList();
-  if (cmp.loaded && cmp.list.length) flag(CMPSEEN + cmp.id, String(cmp.list[0].at));
+  cmpSeen();
 }
 views.complaints = function(){
   ensureCmp();
-  var t = trip(), h = head("شكاوى المشرفين", t.name, "staff");
-  if (!t.cloud) return h + '<main><div class="card center">الشكاوى للرحلات المشتركة بين المشرفين.</div><button class="btn" data-a="go" data-v="sync">مشاركة الرحلة</button></main>' + nav("home");
-  if (cmp.loaded && cmp.list.length) flag(CMPSEEN + cmp.id, String(cmp.list[0].at));
-  var form = '<div class="card cmpf"><textarea id="cmptext" maxlength="1000" placeholder="اكتب شكوتك هنا...">' + esc(ui.cdraft || "") + '</textarea><button class="btn" data-a="cmpSend">ابعت الشكوى</button><div class="muted center">كل المشرفين هيشوفوا الشكوى.</div></div>';
-  return h + '<main>' + form + '<div id="cmplist">' + cmpList() + '</div></main>' + nav("home");
+  var t = trip(), h = head("الشكاوى والمقترحات", t.name, "staff");
+  if (isOwner()){
+    cmpSeen();
+    return h + '<main><div id="cmplist">' + cmpList() + '</div></main>' + nav("home");
+  }
+  var form = '<div class="card cmpf"><textarea id="cmptext" maxlength="1000" placeholder="اكتب شكوتك أو اقتراحك هنا...">' + esc(ui.cdraft || "") + '</textarea><button class="btn" data-a="cmpSend">إرسال</button><div class="muted center">رسالتك بتروح لمطور التطبيق بس.</div></div>';
+  return h + '<main>' + form + '</main>' + nav("home");
 };
 var cmpActions = {
   cmpSend: function(){
     var i = document.getElementById("cmptext"), v = i ? i.value.trim() : "";
-    if (!v) return toast("اكتب الشكوى الأول");
-    ensureCmp();
-    if (!cmp.id) return toast("لسه بيحمّل، جرّب تاني");
-    if (cmp.err) return toast(cmp.err);
+    if (!v) return toast("اكتب الشكوى أو الاقتراح الأول");
+    if (!user || !fs) return toast("لازم تسجل دخول الأول");
+    if (needOnline()) return;
     i.value = ""; ui.cdraft = "";
-    tripRef(cmp.id).collection("complaints").doc("g_" + uid()).set({by:user.uid, who:db.supervisor || "مشرف", text:v, at:Date.now()})
-      .then(function(){ toast("الشكوى وصلت"); }, function(e){ toast("الشكوى متبعتتش"); var el = document.getElementById("cmptext"); ui.cdraft = v; if (el && !el.value) el.value = v; });
-    if (!navigator.onLine) toast("مفيش نت. الشكوى هتتبعت لما يرجع، طول ما التطبيق مفتوح");
+    fs.collection("feedback").doc("g_" + uid()).set({by:user.uid, who:db.supervisor || "مشرف", trip:trip().name || "", text:v, at:Date.now()})
+      .then(function(){
+        modal('<b class="center">✅ تم إرسال الشكوى أو الاقتراح لمطور التطبيق</b><div class="center muted">شكراً لاقتراحك 🌟</div><button class="btn" data-a="close">تمام</button>');
+      }, function(){
+        toast("متبعتتش. حاول تاني أو بلّغ صاحب التطبيق");
+        var el = document.getElementById("cmptext"); ui.cdraft = v; if (el && !el.value) el.value = v;
+      });
   },
   cmpDel: function(id){
     if (!isOwner()) return;
-    ask("تمسح الشكوى دي؟", function(){
+    ask("تمسحها؟", function(){
       closeModal();
       if (needOnline()) return;
-      tripRef(cmp.id).collection("complaints").doc(id)["delete"]()["catch"](syncError);
+      fs.collection("feedback").doc(id)["delete"]()["catch"](syncError);
     });
   }
 };
@@ -1311,7 +1316,7 @@ setInterval(showPresence, 15000);
 document.addEventListener("visibilitychange", function(){ beat(!document.hidden); });
 window.addEventListener("online", function(){ beat(true); showPresence(); });
 window.addEventListener("offline", showPresence);
-function drop(id){ if (cmp.id === id) stopCmp(); if (chat.id === id) stopChat(); flag("ishraf_chatc_v1_" + id, null); if (subs[id]){ subs[id].stop(); delete subs[id]; } delete sh[id]; saveShadow(); }
+function drop(id){ if (chat.id === id) stopChat(); flag("ishraf_chatc_v1_" + id, null); if (subs[id]){ subs[id].stop(); delete subs[id]; } delete sh[id]; saveShadow(); }
 function startSync(){
   unTrips = fs.collection("trips").where("members", "array-contains", user.uid).onSnapshot({includeMetadataChanges:true}, function(q){
     if (q.metadata.fromCache) return;
@@ -1469,7 +1474,7 @@ function refresh(){
   }
   if (page === "edit" || page === "trip" || dg) return;
   if (page === "chat" && !locked() && document.getElementById("msgs")){ ensureChat(); drawChat(); return; }
-  if (page === "complaints" && !locked() && document.getElementById("cmplist")){ ensureCmp(); drawCmp(); return; }
+  if (page === "complaints" && !locked() && (document.getElementById("cmplist") || document.getElementById("cmptext"))){ ensureCmp(); drawCmp(); return; }
   ui.dirty = false;
   if ((page === "sync" || page === "accounts") && document.activeElement && document.activeElement.tagName === "INPUT") return;
   if (locked() && document.activeElement && document.activeElement.tagName === "INPUT") return;
@@ -2395,7 +2400,7 @@ function reactPill(m){
 }
 function reactBar(m){
   return '<div class="rxbar">' + REACTS.map(function(r, i){ return '<button class="' + (myReact(m.id) === r ? "sel" : "") + '" data-a="chatReact" data-v="' + esc(m.id) + '|' + i + '">' + r + '</button>'; }).join("") +
-    (isOwner() ? '<button class="del" data-a="chatPick" data-v="' + esc(m.id) + '" aria-label="تحديد للمسح">' + ic("trash") + '</button>' : '') + '</div>';
+    '<button class="del" data-a="chatPick" data-v="' + esc(m.id) + '" aria-label="تحديد للمسح">' + ic("trash") + '</button>' + '</div>';
 }
 function chatArrived(){
   var newest = 0, last = null;
@@ -2486,7 +2491,7 @@ function chatFoot(){
   if (rec && !ui.sel) return '<div class="cbar"><button class="cam" data-a="chatRecCancel" aria-label="إلغاء التسجيل">' + ic("trash") + '</button>' +
     '<div class="recbar' + (rec.done ? " done" : "") + '"><i></i><span id="rtime">' + recText() + '</span></div>' +
     '<button class="send" data-a="chatRecSend" aria-label="ابعت الفويس"><svg viewBox="0 0 24 24"><path d="M21 3L2 12l19 9-4-9z"/></svg></button></div>';
-  if (ui.sel) return '<div class="cbar tools"><button class="btn light" data-a="chatAll">تحديد الكل</button><button class="btn red" data-a="chatWipe">مسح الشات كله</button></div>';
+  if (ui.sel) return '<div class="cbar tools"><button class="btn light" data-a="chatAll">تحديد الكل</button>' + (isOwner() ? '<button class="btn red" data-a="chatWipe">مسح الشات كله</button>' : '') + '</div>';
   return (ui.attach ? '<div class="attach"><button data-a="chatPhoto" data-v="ccam"><i>📷</i>التقاط صورة</button><button data-a="chatPhoto" data-v="cgal"><i>🖼️</i>من الاستوديو</button></div>' : '') +
     '<div class="quick">' + QUICK.map(function(q, i){ return '<button data-a="chatQuick" data-v="' + i + '">' + q + '</button>'; }).join("") + '</div>' +
     '<div class="cbar"><button class="cam" data-a="chatAttach" aria-label="صورة">' + (ui.attach ? "✕" : "📷") + '</button>' +
@@ -2732,7 +2737,7 @@ var chatActions = {
   chatCancel: function(){ ui.sel = null; drawChat(true); },
   chatAll: function(){ chat.list.forEach(function(m){ ui.sel[m.id] = 1; }); drawChat(true); },
   chatDel: function(){
-    if (!isOwner() || !ui.sel) return;
+    if (!ui.sel) return;
     var list = chat.list.filter(function(m){ return ui.sel[m.id]; });
     if (!list.length) return;
     ask("تمسح " + list.length + " رسالة من عند الكل؟", function(){
@@ -2753,7 +2758,7 @@ var chatActions = {
   }
 };
 
-// الضغطة المطوّلة: تحديد الرسايل (لصاحب التطبيق بس)
+// الضغطة المطوّلة: تفاعل وتحديد للمسح (لكل المشرفين)
 var hold = null, held = false;
 function endHold(){ if (hold){ clearTimeout(hold.timer); hold = null; } }
 document.addEventListener("pointerdown", function(e){
@@ -2791,9 +2796,9 @@ function readAll(ref){
 }
 // بيلمّ كل اللي على السيرفر في ملف واحد
 function collectBackup(){
-  var out = {app:"ishraf", v:1, at:Date.now(), version:VERSION, trips:{}, users:{}, blocked:{}, secrets:{},
+  var out = {app:"ishraf", v:1, at:Date.now(), version:VERSION, trips:{}, users:{}, blocked:{}, secrets:{}, feedback:{},
     local:{company:db.company || "", trips:db.trips.filter(function(t){ return !t.cloud; })}};
-  return Promise.all(["users","blocked","secrets"].map(function(n){ return readAll(fs.collection(n)).then(function(o){ out[n] = o; }); }))
+  return Promise.all(["users","blocked","secrets","feedback"].map(function(n){ return readAll(fs.collection(n)).then(function(o){ out[n] = o; }); }))
     .then(function(){ return readAll(fs.collection("trips")); })
     .then(function(trips){
       return Object.keys(trips).reduce(function(chain, id){
@@ -2859,7 +2864,7 @@ function restoreBackup(data, now){
     // حساب اتحذف بعد النسخة: نشيل الحذف عشان يرجع
     if ((now.blocked[id] || {}).deleted && !(data.blocked || {})[id]) first.push(function(){ return fs.collection("blocked").doc(id)["delete"](); });
   });
-  ["secrets","blocked"].forEach(function(n){ Object.keys(data[n] || {}).forEach(function(id){ first.push(put(fs.collection(n).doc(id), data[n][id])); }); });
+  ["secrets","blocked","feedback"].forEach(function(n){ Object.keys(data[n] || {}).forEach(function(id){ first.push(put(fs.collection(n).doc(id), data[n][id])); }); });
   Object.keys(data.trips || {}).forEach(function(id){
     var t = data.trips[id], cur = now.trips[id] || {};
     if (sh[id]) sh[id].out = {};
@@ -3006,7 +3011,7 @@ setTimeout(function(){ var b = document.getElementById("bootwrap"); if (b) b.rem
 // الأيفون محتاج السطر ده عشان حركة الضغط تشتغل
 document.addEventListener("touchstart", function(){}, {passive:true});
 // رسالة بتظهر مرة واحدة بعد كل تحديث مهم (غيّر الرقم والنص)
-var NEWS = {id:"15", text:"جديد: الشكاوى 📝 هتلاقيها جوه «المشرفين»"};
+var NEWS = {id:"16", text:"جديد: تقدر تمسح رسايل الشات، وتبعت شكوى أو اقتراح لمطور التطبيق"};
 if (flag("ishraf_news_v1") !== NEWS.id){
   modal('<b class="center">🔔 ' + esc(NEWS.text) + '</b><button class="btn" data-a="newsOk">تمام</button>');
 }
