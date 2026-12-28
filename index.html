@@ -41,7 +41,7 @@ button{font:inherit;color:#17201C;cursor:pointer}
 .item.on{background:#DCEFE5;border-color:#DCEFE5}
 .bar{height:10px;border-radius:5px;background:#E2E8E5;overflow:hidden;margin:8px 0}
 .bar div{height:10px;background:#14503C}
-nav{position:fixed;bottom:0;left:0;right:0;display:grid;grid-template-columns:repeat(4,1fr);background:#fff;border-top:1px solid #DDE3E0}
+nav{position:fixed;bottom:0;left:0;right:0;display:grid;grid-template-columns:repeat(5,1fr);background:#fff;border-top:1px solid #DDE3E0}
 nav button{border:0;background:none;padding:16px 0;font-size:13px;font-weight:bold;color:#52605A;border-top:3px solid transparent}
 nav button.sel{color:#14503C;border-top-color:#14503C}
 #modal{position:fixed;top:0;bottom:0;left:0;right:0;background:rgba(0,0,0,.5);display:none;align-items:center;justify-content:center;padding:20px;z-index:5}
@@ -442,6 +442,21 @@ button:active,button.pressed{scale:.9;filter:brightness(.82);transition-duration
 .rxbar button.sel{background:#DCEFE5}
 .dark .rxp,.dark .rxbar{background:#2A2D31;border-color:#44484F;color:#EDEFF0}
 .dark .rxbar button{color:#F3A55A}.dark .rxbar button.sel{background:#24483B}
+.sgroup{margin:4px 6px -6px;font-size:13px;font-weight:bold;color:#52605A}.sgroup:empty{margin:0 0 -10px}
+.sbox{background:#fff;border-radius:18px;overflow:hidden}
+.srow{display:flex;align-items:center;gap:12px;width:100%;margin:0;padding:9px 14px;border:0;border-bottom:1px solid rgba(128,128,128,.18);background:none;color:inherit;font:inherit;text-align:right}
+.srow:last-child{border-bottom:0}
+.srow i{width:36px;height:36px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-style:normal;flex:none}
+.srow i svg.ic{width:21px;height:21px}
+.stxt{flex:1;min-width:0;display:block}.stxt b{display:block;font-size:15px;line-height:1.5}.stxt small{display:block;font-size:12px;opacity:.65;overflow-wrap:anywhere;line-height:1.5}
+.srow em{font-style:normal;font-size:22px;opacity:.45}
+.sw{width:46px;height:26px;border-radius:13px;background:#B9C0BD;position:relative;flex:none}
+.sw::after{content:"";position:absolute;top:3px;right:3px;width:20px;height:20px;border-radius:50%;background:#fff}
+.sw.on{background:#C9A24E}.sw.on::after{right:auto;left:3px}
+.sme{display:flex;align-items:center;gap:12px;background:#14503C;color:#fff;border-radius:18px;padding:12px 14px}
+.sme u{text-decoration:none;width:50px;height:50px;border-radius:50%;background:#FFDD92;color:#14503C;display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:bold;flex:none}
+.sme b{color:#F3D99A;font-size:17px}
+.dark .sbox{background:#2A2D31}.dark .sgroup{color:#B7B2A5}
 </style>
 </head>
 <body>
@@ -454,7 +469,7 @@ button:active,button.pressed{scale:.9;filter:brightness(.82);transition-duration
 <script>
 "use strict";
 var KEY = "ishraf_v1";
-var VERSION = 43; // زوّده مع كل تحديث
+var VERSION = 44; // زوّده مع كل تحديث
 var OWNKEY = "ishraf_owner_v1";
 var STAGES = [["bus","ركوب الباص من مصر"],["eg","مطار القاهرة (الذهاب)"],["sa","مطار السعودية (الذهاب)"],["hotel","فندق السعودية"],["haram","مكان التجمع في الحرم"],["mazarat","مزارات مكة"],["nabawi","المسجد النبوي"],["rawda","الروضة الشريفة"],["sa_back","مطار السعودية (العودة)"],["eg_back","مطار القاهرة (العودة)"]];
 var ROOMS = {4:"رباعي", 3:"ثلاثي", 2:"ثنائي", 1:"فردي"};
@@ -539,6 +554,7 @@ var ICONS = {
   bell:'<path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 21h4"/>',
   plus:'<path d="M12 5v14M5 12h14"/>',
   out:'<path d="M9 21H4V3h5M16 17l5-5-5-5M21 12H9"/>',
+  gear:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.6 1.6 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.6 1.6 0 0 0-2.7 1.2V21a2 2 0 1 1-4 0v-.1a1.6 1.6 0 0 0-2.8-1.2l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.6 1.6 0 0 0-1.2-2.7H3a2 2 0 1 1 0-4h.1a1.6 1.6 0 0 0 1.2-2.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.6 1.6 0 0 0 2.8-1.2V3a2 2 0 1 1 4 0v.1a1.6 1.6 0 0 0 2.7 1.2l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.6 1.6 0 0 0 1.2 2.8h.1a2 2 0 1 1 0 4h-.1a1.6 1.6 0 0 0-1.5 1z"/>',
   cloud:'<path d="M7 18h10a4 4 0 0 0 .5-8A6 6 0 0 0 6 9a4.5 4.5 0 0 0 1 9z"/>',
   home:'<path d="M3 11l9-8 9 8M5 10v11h14V10"/>',
   moon:'<path d="M20 15A8 8 0 0 1 9 4a8 8 0 1 0 11 11z"/>',
@@ -560,7 +576,7 @@ function nav(cur){
   if (t){
     badge = {stages:t.pilgrims.length - done(t, curStage(t)[0]), rooms:freeList(ui.city).length};
   }
-  return '<nav>' + [["home","الرئيسية","home"],["pilgrims","المعتمرين","users"],["stages","التشيك","check"],["rooms","التسكين","bed"]].map(function(x){
+  return '<nav>' + [["home","الرئيسية","home"],["pilgrims","المعتمرين","users"],["stages","التشيك","check"],["rooms","التسكين","bed"],["settings","الإعدادات","gear"]].map(function(x){
     return '<button data-a="go" data-v="' + x[0] + '" class="' + (x[0] === cur ? "sel" : "") + '">' + ic(x[2]) + x[1] + (badge[x[0]] ? '<em>' + badge[x[0]] + '</em>' : '') + '</button>';
   }).join("") + '</nav>';
 }
@@ -698,6 +714,7 @@ function journey(t){
     }).join("") + '</div></div>';
 }
 views.home = function(){
+  ui.fromSet = false;
   var t = trip();
   var h = '<div class="hero"><div class="top"><div class="grow" style="flex:1;min-width:0"><h1>' + esc((t && t.company) || db.company || "إشراف") + '</h1><div class="sup">المشرف: ' + esc(db.supervisor || "—") + ' <span style="font-size:10px;opacity:.6;white-space:nowrap">· نسخة ' + VERSION + '</span></div></div>' + iconBtn(isDark() ? "sun" : "moon", isDark() ? "الوضع العادي" : "الوضع الليلي", "toggleDark") + iconBtn("cloud", "مشاركة المشرفين", "go", "sync") + iconBtn("edit", "تعديل بيانات المشرف", "editInfo") + '</div>' +
     '<div class="time"><div><div class="clk" id="clock">' + clockText() + '</div>' + (cairoOk ? '<span class="tz">بتوقيت القاهرة</span>' : '') + '</div><div class="dt" id="today">' + todayText() + '</div></div></div>';
@@ -1525,8 +1542,38 @@ views.sync = function(){
       (acc.owner || can("acct") ? '<button class="btn gold" data-a="go" data-v="accounts">' + (acc.owner ? "الحسابات والرحلات" : "الحسابات") + '</button>' : '') +
       '<button class="btn light" data-a="logout">تسجيل خروج</button>';
   }
-  return head("مشاركة المشرفين", "المزامنة على النت", "home") + '<main>' + body + '</main>';
+  return head("مشاركة المشرفين", "المزامنة على النت", ui.fromSet ? "settings" : "home") + '<main>' + body + '</main>';
 };
+
+// ===== الإعدادات =====
+function setRow(icon, bg, fg, title, sub, act, val, end){
+  var body = '<i style="background:' + bg + ';color:' + fg + '">' + ic(icon) + '</i><span class="stxt"><b>' + title + '</b>' + (sub ? '<small>' + sub + '</small>' : '') + '</span>';
+  if (!act) return '<div class="srow">' + body + '</div>';
+  return '<button class="srow" data-a="' + act + '"' + (val ? ' data-v="' + val + '"' : '') + '>' + body + (end || '<em>‹</em>') + '</button>';
+}
+function setGroup(title, rows){ return '<div class="sgroup">' + title + '</div><div class="sbox">' + rows.join("") + '</div>'; }
+function swch(on){ return '<span class="sw' + (on ? " on" : "") + '"></span>'; }
+views.settings = function(){
+  var name = db.supervisor || "مشرف", mail = user ? user.email : "";
+  var h = head("الإعدادات", esc((trip() && trip().company) || db.company || "إشراف"), "home") + '<main>' +
+    '<div class="sme"><u>' + esc(name.trim().charAt(0)) + '</u><span class="stxt"><b>' + esc(name) + '</b><small>' + esc(mail) + '</small></span></div>';
+  h += setGroup("التطبيق", [
+    setRow("sun", "#FBF0CF", "#8A6A14", "الوضع الليلي", isDark() ? "شغال" : "مقفول", "toggleDark", "", swch(isDark())),
+    setRow("bell", "#DDF0F0", "#0E6666", "صوت الإشعارات", flag(MUTEKEY) ? "مقفول" : "شغال", "toggleSound", "", swch(!flag(MUTEKEY)))]);
+  h += setGroup("الحساب والرحلة", [
+    setRow("edit", "#DCEFE5", "#14503C", "بيانات المشرف", isOwner() ? "الاسم والشركة" : "الاسم", "editInfo"),
+    setRow("cloud", "#E0ECFA", "#1F5A99", "مشاركة المشرفين", "كود الرحلة والانضمام", "goSet", "sync")]);
+  if (acc.owner) h += setGroup("ليك إنت بس", [
+    setRow("users", "#FCEBD7", "#B45A00", "الحسابات", "المستخدمين والصلاحيات والبلوك", "goSet", "accounts/users"),
+    setRow("list", "#DCEFE5", "#14503C", "الرحلات", "كل الرحلات وأكوادها", "goSet", "accounts/trips"),
+    setRow("cloud", "#ECE6F8", "#5B3FA0", "النسخ الاحتياطي", "حفظ واستعادة", "goSet", "accounts/backup")]);
+  else if (can("acct")) h += setGroup("الحسابات", [setRow("users", "#FCEBD7", "#B45A00", "إضافة مشرف", "اعمل حساب لمشرف جديد", "goSet", "accounts")]);
+  h += setGroup("", [
+    setRow("list", "#ECECEC", "#555555", "نسخة " + VERSION, "رقم النسخة اللي شغالة", ""),
+    user ? setRow("out", "#FBE3E1", "#B3261E", "تسجيل الخروج", "", "logout") : setRow("out", "#E0ECFA", "#1F5A99", "تسجيل الدخول", "", "goSet", "sync")]);
+  return h + '</main>' + nav("settings");
+};
+var setActions = { goSet: function(to){ ui.fromSet = true; go(to); } };
 
 // ===== حسابات المشرفين =====
 var acc = {owner:false, users:{}, blocked:{}, trips:{}, secrets:{}}, accStops = [];
@@ -1726,7 +1773,7 @@ function tripCodes(){
   }).join("");
 }
 views.accounts = function(part){
-  if (!acc.owner) return can("acct") ? head("الحسابات", "إضافة مشرف", "sync") + '<main>' + newAccForm() + '</main>' : views.sync();
+  if (!acc.owner) return can("acct") ? head("الحسابات", "إضافة مشرف", ui.fromSet ? "settings" : "sync") + '<main>' + newAccForm() + '</main>' : views.sync();
   function btn(label, act, uid, cls){ return '<button class="btn ' + cls + '" data-a="' + act + '" data-v="' + uid + '">' + label + '</button>'; }
   function last(x){ return Math.max.apply(null, [0].concat(Object.keys(x.devices || {}).map(function(k){ return x.devices[k].at || 0; }))); }
   function mine(t){ return t.owner === user.uid || (t.members || []).indexOf(user.uid) > -1; }
@@ -1763,7 +1810,7 @@ views.accounts = function(part){
   var manage = function(id){ return btn("بلوك", "blockAccount", id, "light") + btn("حذف", "deleteAccount", id, "red"); };
   var approved = function(id){ return card(id, btn("إلغاء الموافقة", "unapprove", id, "light") + manage(id)); };
   if (part === "backup") return backupPage();
-  if (part === "users") return head("الحسابات", "ليك إنت بس", "accounts") + '<main>' +
+  if (part === "users") return head("الحسابات", "ليك إنت بس", ui.fromSet ? "settings" : "accounts") + '<main>' +
     newAccForm() +
     (waitingMembers().length ? '<button class="btn gold" data-a="approveCrew">موافقة على مشرفين الرحلة الحاليين (' + waitingMembers().length + ')</button>' : '') +
     sec("مستنيين موافقتك", wait, function(id){ return card(id, btn("موافقة", "approve", id, "") + manage(id)); }) +
@@ -1771,12 +1818,12 @@ views.accounts = function(part){
     sec("مش في رحلاتك", others, approved) +
     sec("الموقوفين", off, function(id){ return card(id, btn("فك البلوك", "unblockAccount", id, "light") + btn("حذف", "deleteAccount", id, "red")); }) +
     (ids.length + off.length ? '' : '<div class="card muted">مفيش مستخدمين غيرك لسه</div>') + '</main>';
-  if (part === "trips") return head("الرحلات", "ليك إنت بس", "accounts") + '<main>' + (Object.keys(acc.trips).length ? tripCodes() : '<div class="card center muted">مفيش رحلات مرفوعة لسه</div>') + '</main>';
+  if (part === "trips") return head("الرحلات", "ليك إنت بس", ui.fromSet ? "settings" : "accounts") + '<main>' + (Object.keys(acc.trips).length ? tripCodes() : '<div class="card center muted">مفيش رحلات مرفوعة لسه</div>') + '</main>';
   var trips = Object.keys(acc.trips), others = trips.filter(function(id){ return acc.trips[id].owner !== user.uid; }).length;
   function big(to, icon, title, sub, badge, bg, fg){
     return '<button class="big-tile' + (badge ? " new" : "") + '" data-a="go" data-v="' + to + '">' + (badge ? '<em>' + badge + '</em>' : '') + '<i style="background:' + bg + ';color:' + fg + '">' + ic(icon) + '</i><b>' + title + '</b><span>' + sub + '</span></button>';
   }
-  return head("الحسابات والرحلات", "ليك إنت بس", "sync") + '<main style="flex-direction:row;flex-wrap:wrap;align-content:flex-start;gap:12px">' +
+  return head("الحسابات والرحلات", "ليك إنت بس", ui.fromSet ? "settings" : "sync") + '<main style="flex-direction:row;flex-wrap:wrap;align-content:flex-start;gap:12px">' +
     big("accounts/users", "users", "الحسابات", wait.length ? "مستنيين موافقتك: " + wait.length : "المستخدمين: " + ids.length, wait.length, "#FCEBD7", "#B45A00") +
     big("accounts/trips", "list", "الرحلات", others ? "عملها غيرك: " + others : "الرحلات: " + trips.length, 0, "#DCEFE5", "#14503C") +
     big("accounts/backup", "cloud", "النسخ الاحتياطي", +flag(BKLAST) ? "آخر نسخة: " + when(+flag(BKLAST)) : "لسه معملتش", 0, "#E0ECFA", "#1F5A99") + '</main>';
@@ -2926,7 +2973,7 @@ function pickedBackup(file){
 }
 function backupPage(){
   var every = +flag(BKEVERY) || 0, last = +flag(BKLAST) || 0;
-  return head("النسخ الاحتياطي", "ليك إنت بس", "accounts") + '<main>' +
+  return head("النسخ الاحتياطي", "ليك إنت بس", ui.fromSet ? "settings" : "accounts") + '<main>' +
     '<div class="card center"><div class="muted">آخر نسخة</div><b>' + (last ? when(last) : "لسه معملتش نسخة") + '</b></div>' +
     (canSaveFile() ? '' : '<div class="card warn">لازم تثبّت APK التطبيق الجديد عشان النسخ يشتغل.</div>') +
     '<button class="btn" data-a="bkNow">💾 اعمل نسخة دلوقتي</button>' +
@@ -3084,7 +3131,7 @@ views.tips = function(){
 };
 var tipActions = { tipTab: function(v){ ui.tip = ui.tip === +v ? null : +v; render(); } };
 
-Object.assign(actions, tipActions, sosActions, bkActions, cloudActions, ownerActions, chatActions, cmpActions);
+Object.assign(actions, setActions, tipActions, sosActions, bkActions, cloudActions, ownerActions, chatActions, cmpActions);
 load();
 if (!flag(SEENKEY) && db.trips.some(function(t){ return t.cloud; })) flag(SEENKEY, String(Date.now()));
 // التطبيق يبدأ من الرئيسية دايماً، حتى لو الأيقونة محفوظة على صفحة تانية
@@ -3138,7 +3185,7 @@ setTimeout(function(){ var b = document.getElementById("bootwrap"); if (b) b.rem
 // الأيفون محتاج السطر ده عشان حركة الضغط تشتغل
 document.addEventListener("touchstart", function(){}, {passive:true});
 // رسالة بتظهر مرة واحدة بعد كل تحديث مهم (غيّر الرقم والنص)
-var NEWS = {id:"17", text:"جديد: إرشادات المشرف 📘 هتلاقيها جوه «المشرفين»"};
+var NEWS = {id:"18", text:"جديد: صفحة الإعدادات ⚙️ في الشريط اللي تحت"};
 if (flag("ishraf_news_v1") !== NEWS.id){
   modal('<b class="center">🔔 ' + esc(NEWS.text) + '</b><button class="btn" data-a="newsOk">تمام</button>');
 }
