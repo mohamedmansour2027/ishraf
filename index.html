@@ -479,7 +479,7 @@ button:active,button.pressed{scale:.9;filter:brightness(.82);transition-duration
 <script>
 "use strict";
 var KEY = "ishraf_v1";
-var VERSION = 48; // زوّده مع كل تحديث
+var VERSION = 49; // زوّده مع كل تحديث
 var OWNKEY = "ishraf_owner_v1";
 var STAGES = [["bus","ركوب الباص من مصر"],["eg","مطار القاهرة (الذهاب)"],["sa","مطار السعودية (الذهاب)"],["hotel","فندق السعودية"],["haram","مكان التجمع في الحرم"],["mazarat","مزارات مكة"],["nabawi","المسجد النبوي"],["rawda","الروضة الشريفة"],["sa_back","مطار السعودية (العودة)"],["eg_back","مطار القاهرة (العودة)"]];
 var ROOMS = {4:"رباعي", 3:"ثلاثي", 2:"ثنائي", 1:"فردي"};
@@ -1157,7 +1157,34 @@ function kickSup(uid, ban){
     tripRef(t.id).update(up).then(function(){ note((ban ? "عمل بلوك للمشرف " : "خرّج المشرف ") + name, t.id); toast(ban ? "اتعمله بلوك من الرحلة" : "خرج من الرحلة"); })["catch"](syncError);
   });
 }
+// صاحب التطبيق يدخّل مشرف في الرحلة من غير كود
+function supCandidates(){
+  var t = trip();
+  return Object.keys(acc.users).filter(function(u){ return u !== user.uid && !acc.blocked[u] && (t.members || []).indexOf(u) < 0; })
+    .sort(function(a,b){ return supName(a).localeCompare(supName(b), "ar"); });
+}
+function supPicker(){
+  var t = trip(), list = supCandidates(), bans = t.banned || {};
+  modal('<h3>إضافة مشرف لرحلة «' + esc(t.name) + '»</h3>' + (list.length ? list.map(function(u){
+    var x = acc.users[u] || {};
+    return '<button class="btn light" data-a="supAdd" data-v="' + u + '" style="display:block;width:100%;margin-top:8px;text-align:right">' + (bans[u] ? "⛔ " : "➕ ") + '<b>' + esc(supName(u)) + '</b><br><span class="muted">' + esc(x.email || "") + '</span></button>';
+  }).join("") : '<p class="muted">مفيش حسابات تانية برّه الرحلة دي. اعمل الحساب الأول من «الحسابات».</p>') +
+    '<button class="btn" data-a="close" style="margin-top:10px">إغلاق</button>');
+}
 var supActions = {
+  supAddOpen: function(){ if (acc.owner && !needOnline()) supPicker(); },
+  supAdd: function(uid){
+    var t = trip();
+    if (!acc.owner || !t || !t.cloud || needOnline()) return;
+    var name = supName(uid), up = {members:firebase.firestore.FieldValue.arrayUnion(uid)};
+    // لو كان معمول له بلوك من الرحلة، الإضافة بتفكه
+    if ((t.banned || {})[uid]){ up.banned = Object.assign({}, t.banned); delete up.banned[uid]; }
+    closeModal();
+    // صاحب التطبيق بيضيفه، فالحساب لازم يبقى متوافق عليه عشان يشوف الرحلة
+    fs.collection("users").doc(uid).set({approved:true}, {merge:true})
+      .then(function(){ return tripRef(t.id).update(up); })
+      .then(function(){ note("ضاف المشرف " + name, t.id); toast(name + " بقى في الرحلة"); })["catch"](syncError);
+  },
   supKick: function(uid){ kickSup(uid, false); },
   supBan: function(uid){ kickSup(uid, true); },
   supUnban: function(uid){
@@ -1626,6 +1653,7 @@ views.sync = function(){
     body = '<div class="card"><div class="muted">داخل بحساب</div><b>' + esc(user.email) + '</b></div>';
     if (t && t.cloud) body += codeCard(t);
     else if (t) body += '<button class="btn gold" data-a="publish">رفع رحلة «' + esc(t.name) + '» ومشاركتها</button>';
+    if (acc.owner && t && t.cloud) body += '<button class="btn gold" data-a="supAddOpen">➕ إضافة مشرف لرحلة «' + esc(t.name) + '»</button>';
     body += '<div class="card">' + field("code","انضم لرحلة بالكود","") + '<button class="btn" style="margin-top:8px" data-a="join">انضمام</button></div>';
   }
   return head("مشاركة المشرفين", "المزامنة على النت", ui.fromSet ? "settings" : "home") + '<main>' + body + '</main>';
