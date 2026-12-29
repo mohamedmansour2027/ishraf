@@ -457,6 +457,14 @@ button:active,button.pressed{scale:.9;filter:brightness(.82);transition-duration
 .sme u{text-decoration:none;width:50px;height:50px;border-radius:50%;background:#FFDD92;color:#14503C;display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:bold;flex:none}
 .sme b{color:#F3D99A;font-size:17px}
 .dark .sbox{background:#2A2D31}.dark .sgroup{color:#B7B2A5}
+.ills{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.ill{display:inline-block;border:1px solid #C9D2CF;background:none;color:inherit;border-radius:20px;padding:7px 14px;font:inherit;font-size:14px}
+.ill.on{background:#B3261E;border-color:#B3261E;color:#fff;font-weight:bold}
+.health textarea{direction:rtl;font-size:15px;min-height:90px;font-weight:normal}
+.item.sick{border-right:5px solid #B3261E}
+.illtag{display:block;width:fit-content;margin-top:3px;background:#FBE3E1;color:#8C1D14;border-radius:8px;padding:1px 8px;font-size:12px;font-weight:bold}
+.sickbox{border:2px solid #B3261E}.sickbox p{margin:6px 0 2px;line-height:1.8;white-space:pre-wrap;overflow-wrap:anywhere}
+.dark .illtag{background:#4A2C2C;color:#FFB4AB}.dark .ill{border-color:#4A5057}.dark .ill.on{border-color:#B3261E}
 </style>
 </head>
 <body>
@@ -469,7 +477,7 @@ button:active,button.pressed{scale:.9;filter:brightness(.82);transition-duration
 <script>
 "use strict";
 var KEY = "ishraf_v1";
-var VERSION = 46; // زوّده مع كل تحديث
+var VERSION = 47; // زوّده مع كل تحديث
 var OWNKEY = "ishraf_owner_v1";
 var STAGES = [["bus","ركوب الباص من مصر"],["eg","مطار القاهرة (الذهاب)"],["sa","مطار السعودية (الذهاب)"],["hotel","فندق السعودية"],["haram","مكان التجمع في الحرم"],["mazarat","مزارات مكة"],["nabawi","المسجد النبوي"],["rawda","الروضة الشريفة"],["sa_back","مطار السعودية (العودة)"],["eg_back","مطار القاهرة (العودة)"]];
 var ROOMS = {4:"رباعي", 3:"ثلاثي", 2:"ثنائي", 1:"فردي"};
@@ -815,6 +823,7 @@ var FILTERS = {
   men:["الرجال", function(p){ return p.gender === "ذكر"; }],
   women:["الإناث", function(p){ return p.gender === "أنثى"; }],
   kids:["الأطفال", function(p){ return p.gender === "طفل"; }],
+  sick:["أصحاب الأمراض والملاحظات", function(p){ return sick(p); }],
   old:["الشيوخ (50 سنة وأكتر)", function(p){ return p.gender !== "طفل" && ageOf(p) >= 50; }],
   young:["الشباب (أقل من 40)", function(p){ return p.gender !== "طفل" && ageOf(p) < 40; }]
 };
@@ -835,13 +844,13 @@ function pilgrimBar(){
 }
 function pilgrimList(){
   var t = trip(), q = ui.q.toLowerCase(), f = ui.filter || "all", o = ui.order || "first";
-  var list = t.pilgrims.filter(function(p){ return FILTERS[f][1](p) && (!q || (p.name + " " + p.phone + " " + p.passport + " " + (p.address || "")).toLowerCase().indexOf(q) > -1); });
+  var list = t.pilgrims.filter(function(p){ return FILTERS[f][1](p) && (!q || (p.name + " " + p.phone + " " + p.passport + " " + (p.address || "") + " " + (p.ill || "") + " " + (p.med || "")).toLowerCase().indexOf(q) > -1); });
   // رقم المعتمر بيبدأ بوقت إضافته
   list.sort(function(a,b){ return o === "abc" ? String(a.name).localeCompare(String(b.name), "ar") : (a.id < b.id ? -1 : a.id > b.id ? 1 : 0) * (o === "last" ? -1 : 1); });
   var info = f === "all" && o === "first" ? "" : '<div class="finfo">' + FILTERS[f][0] + ': ' + list.length + ' · ' + SORTS[o][0] + '</div>';
   if (!list.length) return info + '<div class="card center muted">مفيش معتمرين</div>';
   return info + list.map(function(p){
-    return '<button class="item" data-a="go" data-v="view/' + p.id + '"><span class="pl"><span class="who">' + avatar(p) + '<span class="txt"><b>' + esc(p.name) + '</b><span class="muted">' + (p.age ? esc(p.age) + ' سنة · ' : '') + esc(p.gender) + (p.address ? ' · ' + esc(p.address) : '') + '</span></span></span></span></button>';
+    return '<button class="item' + (sick(p) ? " sick" : "") + '" data-a="go" data-v="view/' + p.id + '"><span class="pl"><span class="who">' + avatar(p) + '<span class="txt"><b>' + esc(p.name) + '</b><span class="muted">' + (p.age ? esc(p.age) + ' سنة · ' : '') + esc(p.gender) + (p.address ? ' · ' + esc(p.address) : '') + '</span>' + (sick(p) ? '<span class="illtag">❤️ ' + esc(ills(p).join(" · ") || "ملاحظة صحية") + '</span>' : '') + '</span></span></span></button>';
   }).join("");
 }
 
@@ -867,11 +876,34 @@ views.view = function(id){
   var checks = list.map(function(s){ var ok = (t.checks[s[0]] || {})[p.id]; if (ok) got++; return '<div class="ln"><span class="muted">' + esc(s[1]) + '</span><b>' + (ok ? "✓ " + esc(ok) : "—") + '</b></div>'; }).join("");
   return head("ملف المعتمر", t.name, "pilgrims") + '<main><div class="phero">' + avatar(p, "lg") + '<h2>' + esc(p.name) + '</h2>' +
     (p.gender ? '<span>' + esc(p.gender) + '</span>' : '') + (p.age ? '<span>' + esc(p.age) + ' سنة</span>' : '') + '</div>' +
+    (sick(p) ? '<div class="sec sickbox"><h3>❤️ الحالة الصحية</h3>' +
+      (ills(p).length ? '<div class="ills">' + ills(p).map(function(x){ return '<span class="ill on">' + esc(x) + '</span>'; }).join("") + '</div>' : '') +
+      (p.med ? '<p>' + esc(p.med) + '</p>' : '') + '</div>' : '') +
     sec("البيانات", line("رقم الجواز",p.passport) + line("التليفون",p.phone) + line("العنوان",p.address)) +
     sec("التسكين", '<div class="grid2" style="margin-top:6px">' + rooms + '</div>') +
     sec("السفر", dline("ميعاد الرحلة",p.go) + dline("ميعاد العودة",p.ret)) +
     sec("التشيك · " + got + " من " + list.length, checks) +
     '<div class="row" style="justify-content:center;gap:16px">' + iconBtn("edit", "تعديل", "go", "edit/" + p.id) + iconBtn("trash", "مسح", "delPilgrim", p.id, "red") + '</div></main>';
+};
+
+// الحالة الصحية: أمراض بتتعلّم بالدوس، وملاحظات حرة
+var ILLS = ["سكر","ضغط","قلب","ربو","كلى","حساسية","كرسي متحرك"];
+function ills(p){ return String(p.ill || "").split("،").filter(Boolean); }
+function sick(p){ return !!(p.ill || p.med); }
+function healthFields(p){
+  var on = ills(p);
+  return '<div class="card health"><b>❤️ الحالة الصحية</b><input type="hidden" id="ill" value="' + esc(on.join("،")) + '"><div class="ills">' +
+    ILLS.map(function(x){ var y = on.indexOf(x) > -1; return '<button type="button" class="ill' + (y ? " on" : "") + '" data-a="illPick" data-v="' + x + '" aria-pressed="' + y + '">' + x + '</button>'; }).join("") +
+    '</div><label>ملاحظات (أدوية، حساسية، أي حاجة المشرف لازم يعرفها)<textarea id="med" maxlength="500">' + esc(p.med || "") + '</textarea></label></div>';
+}
+var healthActions = {
+  // بتتغير من غير ما الصفحة تترسم تاني عشان اللي اتكتب ميضيعش
+  illPick: function(v, el){
+    var h = document.getElementById("ill"), on = h.value.split("،").filter(Boolean), i = on.indexOf(v);
+    if (i > -1) on.splice(i, 1); else on.push(v);
+    h.value = on.join("،");
+    var b = document.querySelector('.ill[data-v="' + v + '"]'); b.classList.toggle("on", i < 0); b.setAttribute("aria-pressed", String(i < 0));
+  }
 };
 
 // قايمة النوع من شكل التطبيق. بتتفتح من غير ما الصفحة تترسم تاني عشان اللي اتكتب ميضيعش
@@ -896,6 +928,7 @@ views.edit = function(id){
     field("address","العنوان",p.address) + field("phone","رقم التليفون (11 رقم يبدأ بـ 01)",p.phone,"numeric") + field("passport","رقم الجواز (اختار الحرف وبعده 8 أرقام)",p.passport,"numeric") +
     '<button type="button" class="small" data-a="pickLetter">تغيير حرف الجواز</button>' +
     dtField("go","ميعاد الرحلة",p.go) + dtField("ret","ميعاد العودة",p.ret) +
+    healthFields(p) +
     '<button class="btn" data-a="savePilgrim" data-v="' + (p.id || "") + '">حفظ</button></main>';
 };
 
@@ -2094,6 +2127,7 @@ var actions = {
     var before = stable(p);
     ["name","age","gender","address","phone","go","ret"].forEach(function(k){ p[k] = val(k); });
     p.passport = pass; p.photo = ui.photo;
+    ["ill","med"].forEach(function(k){ var v = val(k); if (v || p[k]) p[k] = v; });
     if (isNew) t.pilgrims.push(p);
     save();
     if (!storageOk){ if (isNew) t.pilgrims.pop(); return; }
@@ -3132,7 +3166,7 @@ views.tips = function(){
 };
 var tipActions = { tipTab: function(v){ ui.tip = ui.tip === +v ? null : +v; render(); } };
 
-Object.assign(actions, setActions, tipActions, sosActions, bkActions, cloudActions, ownerActions, chatActions, cmpActions);
+Object.assign(actions, healthActions, setActions, tipActions, sosActions, bkActions, cloudActions, ownerActions, chatActions, cmpActions);
 load();
 if (!flag(SEENKEY) && db.trips.some(function(t){ return t.cloud; })) flag(SEENKEY, String(Date.now()));
 // التطبيق يبدأ من الرئيسية دايماً، حتى لو الأيقونة محفوظة على صفحة تانية
@@ -3186,7 +3220,7 @@ setTimeout(function(){ var b = document.getElementById("bootwrap"); if (b) b.rem
 // الأيفون محتاج السطر ده عشان حركة الضغط تشتغل
 document.addEventListener("touchstart", function(){}, {passive:true});
 // رسالة بتظهر مرة واحدة بعد كل تحديث مهم (غيّر الرقم والنص)
-var NEWS = {id:"19", text:"جديد: الشات بقى في الرئيسية 💬 والإشعارات في الإعدادات"};
+var NEWS = {id:"20", text:"جديد: سجّل أمراض المعتمر وملاحظاته الصحية ❤️ من صفحة المعتمر"};
 if (flag("ishraf_news_v1") !== NEWS.id){
   modal('<b class="center">🔔 ' + esc(NEWS.text) + '</b><button class="btn" data-a="newsOk">تمام</button>');
 }
