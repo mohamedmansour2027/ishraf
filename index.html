@@ -442,6 +442,7 @@ button:active,button.pressed{scale:.9;filter:brightness(.82);transition-duration
 .rxbar button.sel{background:#DCEFE5}
 .dark .rxp,.dark .rxbar{background:#2A2D31;border-color:#44484F;color:#EDEFF0}
 .dark .rxbar button{color:#F3A55A}.dark .rxbar button.sel{background:#24483B}
+.hname{display:block;font-size:12px;font-weight:normal;opacity:.85;line-height:1.5;padding-bottom:4px;overflow-wrap:anywhere}
 .shero{background:linear-gradient(150deg,#1B6248,#0F3F2F);color:#fff;border-radius:20px;padding:16px 14px;text-align:center}
 .shero small{display:block;opacity:.75;font-size:12px}.shero h2{margin:2px 0 12px;font-size:18px;color:#F2DA9B;overflow-wrap:anywhere}
 .codeboxes{display:flex;direction:ltr;justify-content:center;gap:5px;margin-bottom:14px}
@@ -486,11 +487,12 @@ button:active,button.pressed{scale:.9;filter:brightness(.82);transition-duration
 <script>
 "use strict";
 var KEY = "ishraf_v1";
-var VERSION = 50; // زوّده مع كل تحديث
+var VERSION = 51; // زوّده مع كل تحديث
 var OWNKEY = "ishraf_owner_v1";
 var STAGES = [["bus","ركوب الباص من مصر"],["eg","مطار القاهرة (الذهاب)"],["sa","مطار السعودية (الذهاب)"],["hotel","فندق السعودية"],["haram","مكان التجمع في الحرم"],["mazarat","مزارات مكة"],["nabawi","المسجد النبوي"],["rawda","الروضة الشريفة"],["sa_back","مطار السعودية (العودة)"],["eg_back","مطار القاهرة (العودة)"]];
 var ROOMS = {4:"رباعي", 3:"ثلاثي", 2:"ثنائي", 1:"فردي"};
 var CITIES = {makkah:"فندق مكة", madinah:"فندق المدينة"};
+var HOTEL = {makkah:"hm", madinah:"hd"};
 var db = {trips:[], current:null};
 var storageOk = true;
 var ui = {q:"", missing:false, city:"makkah", photo:"", nf:{nname:"", nmail:"", npass:""}};
@@ -820,7 +822,7 @@ views.trip = function(id){
     '<button type="button" class="pick" id="date_b" data-a="pickTripDate">' + (t.d ? dates(t.d + "/" + t.m + "/" + t.y) : "اختار التاريخ") + '</button>' +
     dtField("go","ميعاد الرحلة",t.go) + dtField("ret","ميعاد العودة",t.ret) +
     combo("hm","فندق مكة",t.hm) + combo("hd","فندق المدينة",t.hd) +
-    '<label>ضبط التاريخ الهجري (يوم)<select id="hoff">' + [-2,-1,0,1,2].map(function(n){ return '<option value="' + n + '"' + ((db.hijriOffset || 0) === n ? " selected" : "") + '>' + (n > 0 ? "+" + n : n) + '</option>'; }).join("") + '</select></label>' +
+    pickField("hoff", "ضبط التاريخ الهجري (يوم)", [-2,-1,0,1,2].map(function(n){ return [n, "\u200e" + (n > 0 ? "+" : "") + n]; }), db.hijriOffset || 0) +
     '<button class="btn" data-a="saveTrip" data-v="' + (t.id || "") + '">حفظ</button>' +
     (t.id ? '<button class="btn red" data-a="delTrip" data-v="' + t.id + '">مسح العمرة</button>' : '') + '</main>';
 };
@@ -924,6 +926,12 @@ function genderField(g){
   return '<div class="gsel"><span class="gl">النوع</span><input type="hidden" id="gender" value="' + g + '">' +
     '<button type="button" class="gbtn" data-a="genderMenu" aria-label="النوع"><span id="genderText">' + g + '</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button></div>';
 }
+function pickField(id, label, opts, val){
+  var cur = opts.filter(function(o){ return String(o[0]) === String(val); })[0] || opts[0];
+  return '<div class="gsel" data-pick="' + id + '"><span class="gl">' + label + '</span><input type="hidden" id="' + id + '" value="' + esc(cur[0]) + '">' +
+    '<button type="button" class="gbtn" data-a="selMenu" data-v="' + id + '"><span>' + esc(cur[1]) + '</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button>' +
+    '<template>' + opts.map(function(o){ return '<button type="button" data-a="selPick" data-v="' + id + '|' + esc(o[0]) + '"><span>' + esc(o[1]) + '</span><i>✓</i></button>'; }).join("") + '</template></div>';
+}
 function closeGender(){ Array.prototype.forEach.call(document.querySelectorAll(".gsel .pmenu, .gsel .pshade"), function(x){ x.remove(); }); }
 views.edit = function(id){
   var t = trip();
@@ -1016,7 +1024,7 @@ function freeList(city){
 views.rooms = function(){
   var t = trip(), city = ui.city, free = freeList(city);
   return head("التسكين", "رباعي · ثلاثي · ثنائي · فردي") + '<main><input id="rq" value="' + esc(ui.rq || "") + '" placeholder="🔍 دوّر على معتمر" autocomplete="off"><div id="rlist" style="display:flex;flex-direction:column;gap:8px">' + roomSearch() + '</div><div class="grid2">' +
-    Object.keys(CITIES).map(function(c){ return '<button class="btn' + (c === city ? "" : " light") + '" data-a="city" data-v="' + c + '">' + CITIES[c] + '</button>'; }).join("") + '</div>' +
+    Object.keys(CITIES).map(function(c){ return '<button class="btn' + (c === city ? "" : " light") + '" data-a="city" data-v="' + c + '">' + CITIES[c] + (t[HOTEL[c]] ? '<small class="hname">' + esc(t[HOTEL[c]]) + '</small>' : '') + '</button>'; }).join("") + '</div>' +
     '<div class="card ' + (free.length ? "warn" : "ok") + '">' + (free.length ? free.length + ' لسه من غير غرفة:<div class="chips">' + free.map(function(p){ return '<span' + (sick(p) ? ' class="sick"' : '') + '>' + illMark(p) + esc(p.name) + avatar(p, "sm") + '</span>'; }).join("") + '</div>' : "كل المعتمرين متسكنين") + '</div>' +
     t.rooms[city].map(function(r){
       return '<div class="card"><div class="row"><b>غرفة ' + esc(r.no) + ' · ' + ROOMS[r.cap] + '</b><b>' + r.ids.length + ' من ' + r.cap + '</b></div>' +
@@ -2285,6 +2293,23 @@ var actions = {
     if (g){ document.getElementById("gender").value = g; document.getElementById("genderText").textContent = g; }
     closeGender();
   },
+  selMenu: function(id){
+    var box = document.querySelector('[data-pick="' + id + '"]');
+    if (box.querySelector(".pmenu")) return closeGender();
+    closeGender();
+    box.insertAdjacentHTML("beforeend", '<div class="pshade" data-a="selPick" data-v=""></div><div class="pmenu">' + box.querySelector("template").innerHTML + '</div>');
+    var now = id + "|" + document.getElementById(id).value;
+    Array.prototype.forEach.call(box.querySelectorAll(".pmenu button"), function(b){ if (b.getAttribute("data-v") === now) b.className = "sel"; });
+    box.querySelector(".pmenu").scrollIntoView({block:"nearest"});
+  },
+  selPick: function(v){
+    if (v){
+      var x = v.split("|"), box = document.querySelector('[data-pick="' + x[0] + '"]');
+      document.getElementById(x[0]).value = x[1];
+      box.querySelector(".gbtn span").textContent = box.querySelector(".pmenu button[data-v='" + v + "'] span").textContent;
+    }
+    closeGender();
+  },
   menu: function(k){ ui.menu = ui.menu === k ? "" : k; render(); },
   menuPick: function(v){ var x = v.split("|"); ui[x[0]] = x[1]; ui.menu = ""; render(); },
   phase: function(g){ ui.phase = ui.phase || {}; ui.phase[g] = !ui.phase[g]; render(); },
@@ -2380,7 +2405,7 @@ var actions = {
     note("خرّج " + pilgrim(x[0]).name + " من غرفة " + r.no + " · " + CITIES[x[1]]);
     save(); closeModal(); render();
   },
-  addRoom: function(){ modal('<b>غرفة جديدة</b>' + field("rno","رقم الغرفة","","numeric") + '<label>نوع الغرفة<select id="rcap"><option value="4">رباعي</option><option value="3">ثلاثي</option><option value="2">ثنائي</option><option value="1">فردي</option></select></label><button class="btn" data-a="saveRoom">حفظ</button><button class="btn light" data-a="close">إلغاء</button>'); },
+  addRoom: function(){ modal('<b>غرفة جديدة</b>' + field("rno","رقم الغرفة","","numeric") + '' + pickField("rcap", "نوع الغرفة", [[4,"رباعي"],[3,"ثلاثي"],[2,"ثنائي"],[1,"فردي"]], 4) + '<button class="btn" data-a="saveRoom">حفظ</button><button class="btn light" data-a="close">إلغاء</button>'); },
   saveRoom: function(){
     var t = trip(), no = cleanRoom(val("rno")); if (!no) return toast("اكتب رقم الغرفة");
     if (t.rooms[ui.city].some(function(r){ return r.no === no; })) return toast("الغرفة دي موجودة");
