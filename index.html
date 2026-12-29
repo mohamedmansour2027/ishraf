@@ -472,6 +472,7 @@ button:active,button.pressed{scale:.9;filter:brightness(.82);transition-duration
 .item.sick{border-right:5px solid #B3261E}
 .illtag{display:block;width:fit-content;margin-top:3px;background:#FBE3E1;color:#8C1D14;border-radius:8px;padding:1px 8px;font-size:12px;font-weight:bold}
 .sickbox{border:2px solid #B3261E}.sickbox p{margin:6px 0 2px;line-height:1.8;white-space:pre-wrap;overflow-wrap:anywhere}
+.illtag.duptag{background:#FBF0CF;color:#7A5B00}.dark .illtag.duptag{background:#4A3F22;color:#F2DA9B}
 .dark .illtag{background:#4A2C2C;color:#FFB4AB}.dark .ill{border-color:#4A5057}.dark .ill.on{border-color:#B3261E}
 .chips span.sick{box-shadow:inset 0 0 0 2px #B3261E}
 .suprow{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
@@ -487,7 +488,7 @@ button:active,button.pressed{scale:.9;filter:brightness(.82);transition-duration
 <script>
 "use strict";
 var KEY = "ishraf_v1";
-var VERSION = 52; // زوّده مع كل تحديث
+var VERSION = 53; // زوّده مع كل تحديث
 var OWNKEY = "ishraf_owner_v1";
 var STAGES = [["bus","ركوب الباص من مصر"],["eg","مطار القاهرة (الذهاب)"],["sa","مطار السعودية (الذهاب)"],["hotel","فندق السعودية"],["haram","مكان التجمع في الحرم"],["mazarat","مزارات مكة"],["nabawi","المسجد النبوي"],["rawda","الروضة الشريفة"],["sa_back","مطار السعودية (العودة)"],["eg_back","مطار القاهرة (العودة)"]];
 var ROOMS = {4:"رباعي", 3:"ثلاثي", 2:"ثنائي", 1:"فردي"};
@@ -862,8 +863,10 @@ function pilgrimList(){
   list.sort(function(a,b){ return o === "abc" ? String(a.name).localeCompare(String(b.name), "ar") : (a.id < b.id ? -1 : a.id > b.id ? 1 : 0) * (o === "last" ? -1 : 1); });
   var info = f === "all" && o === "first" ? "" : '<div class="finfo">' + FILTERS[f][0] + ': ' + list.length + ' · ' + SORTS[o][0] + '</div>';
   if (!list.length) return info + '<div class="card center muted">مفيش معتمرين</div>';
+  var seen = {};
+  t.pilgrims.forEach(function(p){ var k = sameKey(p.name); seen[k] = (seen[k] || 0) + 1; });
   return info + list.map(function(p){
-    return '<button class="item' + (sick(p) ? " sick" : "") + '" data-a="go" data-v="view/' + p.id + '"><span class="pl"><span class="who">' + avatar(p) + '<span class="txt"><b>' + esc(p.name) + '</b><span class="muted">' + (p.age ? esc(p.age) + ' سنة · ' : '') + esc(p.gender) + (p.address ? ' · ' + esc(p.address) : '') + '</span>' + illTag(p) + '</span></span></span></button>';
+    return '<button class="item' + (sick(p) ? " sick" : "") + '" data-a="go" data-v="view/' + p.id + '"><span class="pl"><span class="who">' + avatar(p) + '<span class="txt"><b>' + esc(p.name) + '</b><span class="muted">' + (p.age ? esc(p.age) + ' سنة · ' : '') + esc(p.gender) + (p.address ? ' · ' + esc(p.address) : '') + '</span>' + illTag(p) + (seen[sameKey(p.name)] > 1 ? '<span class="illtag duptag">⚠️ اسم متكرر</span>' : '') + '</span></span></span></button>';
   }).join("");
 }
 
@@ -2253,9 +2256,9 @@ var actions = {
     if (pass && pass !== ((pilgrim(id) || {}).passport || "") && !/^[ADSE]\d{8}$/.test(pass)) return toast("رقم الجواز: A أو D أو S أو E وبعده 8 أرقام");
     if (pass && t.pilgrims.some(function(x){ return x.id !== id && x.passport === pass; })) return toast("رقم الجواز ده متسجل قبل كده");
     var name = sameKey(val("name")), old = pilgrim(id);
-    // الاسم المكرر ممنوع، إلا لو الاتنين ليهم رقم جواز ومختلفين (يعني شخصين فعلاً)
-    if ((!old || sameKey(old.name) !== name) && t.pilgrims.some(function(x){ return x.id !== id && sameKey(x.name) === name && !(pass && x.passport && x.passport !== pass); }))
-      return toast("المعتمر ده متسجل قبل كده. لو شخص تاني بنفس الاسم اكتب جواز الاتنين");
+    // الاسم المكرر ممنوع خالص (لو شخصين فعلاً، يتكتب اسم الجد أو اللقب)
+    if ((!old || sameKey(old.name) !== name) && t.pilgrims.some(function(x){ return x.id !== id && sameKey(x.name) === name; }))
+      return toast("الاسم ده متسجل قبل كده. لو شخص تاني زوّد اسم الجد أو اللقب");
     var p = old, isNew = !p;
     if (isNew) p = {id:uid()};
     var before = stable(p);
