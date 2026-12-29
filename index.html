@@ -442,6 +442,13 @@ button:active,button.pressed{scale:.9;filter:brightness(.82);transition-duration
 .rxbar button.sel{background:#DCEFE5}
 .dark .rxp,.dark .rxbar{background:#2A2D31;border-color:#44484F;color:#EDEFF0}
 .dark .rxbar button{color:#F3A55A}.dark .rxbar button.sel{background:#24483B}
+.shero{background:linear-gradient(150deg,#1B6248,#0F3F2F);color:#fff;border-radius:20px;padding:16px 14px;text-align:center}
+.shero small{display:block;opacity:.75;font-size:12px}.shero h2{margin:2px 0 12px;font-size:18px;color:#F2DA9B;overflow-wrap:anywhere}
+.codeboxes{display:flex;direction:ltr;justify-content:center;gap:5px;margin-bottom:14px}
+.codeboxes i{flex:1;max-width:36px;height:46px;display:flex;align-items:center;justify-content:center;border-radius:10px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.2);font-style:normal;font-weight:bold;font-size:22px}
+.scount{display:flex;align-items:center;gap:8px;width:100%;margin-top:10px;padding:10px 12px;border:0;border-radius:12px;background:rgba(0,0,0,.2);color:#fff;font:inherit;font-size:14px}
+.scount span{flex:1;text-align:right}.scount svg.ic{width:20px;height:20px}.scount em{font-style:normal;font-size:20px;opacity:.6}
+.joinbox{text-align:center}.joinbox input{direction:ltr;text-align:center;letter-spacing:5px;font-size:22px;font-weight:bold;text-transform:uppercase;margin:10px 0 8px;width:100%}
 .sgroup{margin:4px 6px -6px;font-size:13px;font-weight:bold;color:#52605A}.sgroup:empty{margin:0 0 -10px}
 .sbox{background:#fff;border-radius:18px;overflow:hidden}
 .srow{display:flex;align-items:center;gap:12px;width:100%;margin:0;padding:9px 14px;border:0;border-bottom:1px solid rgba(128,128,128,.18);background:none;color:inherit;font:inherit;text-align:right}
@@ -479,7 +486,7 @@ button:active,button.pressed{scale:.9;filter:brightness(.82);transition-duration
 <script>
 "use strict";
 var KEY = "ishraf_v1";
-var VERSION = 49; // زوّده مع كل تحديث
+var VERSION = 50; // زوّده مع كل تحديث
 var OWNKEY = "ishraf_owner_v1";
 var STAGES = [["bus","ركوب الباص من مصر"],["eg","مطار القاهرة (الذهاب)"],["sa","مطار السعودية (الذهاب)"],["hotel","فندق السعودية"],["haram","مكان التجمع في الحرم"],["mazarat","مزارات مكة"],["nabawi","المسجد النبوي"],["rawda","الروضة الشريفة"],["sa_back","مطار السعودية (العودة)"],["eg_back","مطار القاهرة (العودة)"]];
 var ROOMS = {4:"رباعي", 3:"ثلاثي", 2:"ثنائي", 1:"فردي"};
@@ -806,7 +813,7 @@ views.trip = function(id){
   var old = db.trips.filter(function(x){ return x.id === id; })[0];
   if (!can("trip") || (old && !canEdit(old))) return views.home();
   var t = old || {};
-  return head(t.id ? "تعديل العمرة" : "عمرة جديدة", "بيانات الرحلة", "home") + '<main>' +
+  return head(t.id ? "تعديل العمرة" : "عمرة جديدة", "بيانات الرحلة", !t.id && ui.tripBack ? ui.tripBack : "home") + '<main>' +
     combo("name","اسم العمرة",t.name) +
     '<div style="font-size:13px;font-weight:bold">تاريخ العمرة (يوم / شهر / سنة)</div>' +
     ["d","m","y"].map(function(k){ return '<input type="hidden" id="' + k + '" value="' + esc(t[k]) + '">'; }).join("") +
@@ -1650,14 +1657,25 @@ views.sync = function(){
       field("email","الإيميل","","email") + '<label>الباسورد<input id="pass" type="password" autocomplete="off"></label>' +
       '<button class="btn" data-a="login">دخول</button>';
   } else {
-    body = '<div class="card"><div class="muted">داخل بحساب</div><b>' + esc(user.email) + '</b></div>';
-    if (t && t.cloud) body += codeCard(t);
+    var letter = esc(String(db.supervisor || user.email || "م").trim().charAt(0));
+    body = '<div class="sme"><u>' + letter + '</u><span class="stxt"><b>' + esc(db.supervisor || "مشرف") + '</b><small>' + esc(user.email) + '</small></span></div>';
+    if (t && t.cloud) body += shareHero(t);
     else if (t) body += '<button class="btn gold" data-a="publish">رفع رحلة «' + esc(t.name) + '» ومشاركتها</button>';
-    if (acc.owner && t && t.cloud) body += '<button class="btn gold" data-a="supAddOpen">➕ إضافة مشرف لرحلة «' + esc(t.name) + '»</button>';
-    body += '<div class="card">' + field("code","انضم لرحلة بالكود","") + '<button class="btn" style="margin-top:8px" data-a="join">انضمام</button></div>';
+    if (acc.owner && t && t.cloud) body += '<div class="sbox">' + setRow("addUser", "#FCEBD7", "#B45A00", "إضافة مشرف للرحلة", "من غير كود، من الحسابات اللي عندك", "supAddOpen") + '</div>';
+    body += '<div class="card joinbox"><b>انضم لرحلة تانية</b><div class="muted">اكتب الكود اللي وصلك من صاحب الرحلة</div>' +
+      '<input id="code" maxlength="9" autocomplete="off" autocapitalize="characters" placeholder="• • • • • • • •">' +
+      '<button class="btn" data-a="join">انضمام</button></div>';
   }
   return head("مشاركة المشرفين", "المزامنة على النت", ui.fromSet ? "settings" : "home") + '<main>' + body + '</main>';
 };
+
+function shareHero(t){
+  var n = (t.members || []).length;
+  return '<div class="shero"><small>كود الرحلة</small><h2>' + esc(t.name) + '</h2>' +
+    '<div class="codeboxes">' + String(t.code || "").split("").map(function(c){ return '<i>' + esc(c) + '</i>'; }).join("") + '</div>' +
+    '<button class="btn gold" data-a="copyCode">📋 نسخ الكود</button>' +
+    '<button class="scount" data-a="go" data-v="team">' + ic("users") + '<span>المشرفين في الرحلة: <b>' + n + '</b></span><em>‹</em></button></div>';
+}
 
 // ===== الإعدادات =====
 function setRow(icon, bg, fg, title, sub, act, val, end){
@@ -1680,6 +1698,7 @@ views.settings = function(){
     setRow("edit", "#DCEFE5", "#14503C", "بيانات المشرف", isOwner() ? "الاسم والشركة" : "الاسم", "editInfo"),
     setRow("cloud", "#E0ECFA", "#1F5A99", "مشاركة المشرفين", "كود الرحلة والانضمام", "goSet", "sync")]);
   if (acc.owner) h += setGroup("ليك إنت بس", [
+    setRow("out", "#DCEFE5", "#14503C", "مشاركة التطبيق", "ابعت ملف التطبيق لمشرف جديد", "shareApp"),
     setRow("users", "#FCEBD7", "#B45A00", "الحسابات", "المستخدمين والصلاحيات والبلوك", "goSet", "accounts/users"),
     setRow("list", "#DCEFE5", "#14503C", "الرحلات", "كل الرحلات وأكوادها", "goSet", "accounts/trips"),
     setRow("cloud", "#ECE6F8", "#5B3FA0", "النسخ الاحتياطي", "حفظ واستعادة", "goSet", "accounts/backup")]);
@@ -1689,7 +1708,20 @@ views.settings = function(){
     user ? setRow("out", "#FBE3E1", "#B3261E", "تسجيل الخروج", "", "logout") : setRow("out", "#E0ECFA", "#1F5A99", "تسجيل الدخول", "", "goSet", "sync")]);
   return h + '</main>' + nav("settings");
 };
-var setActions = { goSet: function(to){ ui.fromSet = true; go(to); } };
+var setActions = {
+  goSet: function(to){ ui.fromSet = true; go(to); },
+  addTripHere: function(){ if (!needOnline()){ ui.tripBack = "accounts/trips"; go("trip/new"); } },
+  shareApp: function(){
+    if (window.Android && window.Android.shareApp){
+      toast("جاري تجهيز ملف التطبيق...");
+      setTimeout(function(){ if (!window.Android.shareApp()) toast("معرفتش أجهز الملف"); }, 80);
+      return;
+    }
+    modal('<b class="center">مشاركة التطبيق</b><div class="muted center">إرسال ملف APK محتاج نسخة التطبيق الجديدة (البردج الجديد). للآيفون ابعت الرابط.</div>' +
+      '<button class="btn" data-a="copyLink">📋 نسخ رابط الآيفون</button><button class="btn light" data-a="close">إغلاق</button>');
+  },
+  copyLink: function(){ copyText("https://" + HOME_HOST + "/ishraf/"); closeModal(); toast("الرابط اتنسخ"); }
+};
 
 // ===== حسابات المشرفين =====
 var acc = {owner:false, users:{}, blocked:{}, trips:{}, secrets:{}}, accStops = [];
@@ -1880,7 +1912,8 @@ function tripCodes(){
   // رحلات غيرك الأول عشان تاخد بالك منها
   var list = Object.keys(acc.trips).sort(function(a,b){ return made(a) - made(b); });
   var other = list.filter(function(id){ return !made(id); }).length;
-  return '<b>أكواد الرحلات (' + list.length + ')</b>' + (other ? '<div class="muted">منهم ' + other + ' عملها غيرك</div>' : '') + list.map(function(id){
+  return (can("trip") ? '<button class="btn gold" data-a="addTripHere">+ إضافة رحلة</button>' : '') +
+    '<b>أكواد الرحلات (' + list.length + ')</b>' + (other ? '<div class="muted">منهم ' + other + ' عملها غيرك</div>' : '') + list.map(function(id){
     var x = acc.trips[id], m = x.meta || {}, members = x.members || [];
     return '<div class="card center' + (made(id) ? '' : ' cur') + '"><b>' + esc(m.name) + '</b><div class="muted">' + (m.d ? m.d + "/" + m.m + "/" + m.y : "") + '</div>' +
       '<div class="' + (made(id) ? "muted" : "warn") + '">' + (made(id) ? "عملتها إنت" : "عملها: " + esc(who(x.owner))) + '</div>' +
@@ -2186,7 +2219,8 @@ var actions = {
     t.name = val("name"); t.d = d; t.m = m; t.y = y;
     ["go","ret","hm","hd"].forEach(function(k){ t[k] = val(k); });
     db.hijriOffset = t.hoff = +val("hoff"); remember(t);
-    db.current = t.id; if (before && before !== stable(metaOf(t))) note("عدّل بيانات العمرة"); save(); toast("اتحفظ"); go("home");
+    db.current = t.id; if (before && before !== stable(metaOf(t))) note("عدّل بيانات العمرة"); save(); toast("اتحفظ");
+    var back = !was && ui.tripBack ? ui.tripBack : "home"; ui.tripBack = null; go(back);
   },
   delTrip: function(id){
     if (!canEdit(db.trips.filter(function(x){ return x.id === id; })[0])) return;
