@@ -488,7 +488,7 @@ button:active,button.pressed{scale:.9;filter:brightness(.82);transition-duration
 <script>
 "use strict";
 var KEY = "ishraf_v1";
-var VERSION = 53; // زوّده مع كل تحديث
+var VERSION = 54; // زوّده مع كل تحديث
 var OWNKEY = "ishraf_owner_v1";
 var STAGES = [["bus","ركوب الباص من مصر"],["eg","مطار القاهرة (الذهاب)"],["sa","مطار السعودية (الذهاب)"],["hotel","فندق السعودية"],["haram","مكان التجمع في الحرم"],["mazarat","مزارات مكة"],["nabawi","المسجد النبوي"],["rawda","الروضة الشريفة"],["sa_back","مطار السعودية (العودة)"],["eg_back","مطار القاهرة (العودة)"]];
 var ROOMS = {4:"رباعي", 3:"ثلاثي", 2:"ثنائي", 1:"فردي"};
@@ -1717,7 +1717,7 @@ views.settings = function(){
     setRow("cloud", "#ECE6F8", "#5B3FA0", "النسخ الاحتياطي", "حفظ واستعادة", "goSet", "accounts/backup")]);
   else if (can("acct")) h += setGroup("الحسابات", [setRow("users", "#FCEBD7", "#B45A00", "إضافة مشرف", "اعمل حساب لمشرف جديد", "goSet", "accounts")]);
   h += setGroup("", [
-    setRow("list", "#ECECEC", "#555555", "نسخة " + VERSION, "رقم النسخة اللي شغالة", ""),
+    setRow("list", "#ECECEC", "#555555", "نسخة " + VERSION, window.Android && window.Android.apkVersion ? "الإصدار " + appRelease(window.Android.apkVersion()) : "رقم النسخة اللي شغالة", ""),
     user ? setRow("out", "#FBE3E1", "#B3261E", "تسجيل الخروج", "", "logout") : setRow("out", "#E0ECFA", "#1F5A99", "تسجيل الدخول", "", "goSet", "sync")]);
   return h + '</main>' + nav("settings");
 };
@@ -3369,12 +3369,14 @@ function forceUpdate(v){
 }
 // رقم ملف التطبيق المرفوع على الرابط. ميزيدش غير بعد ما الملف الجديد يترفع فعلاً
 var APK_LATEST = 2;
+// الإصدار اللي بيظهر للناس بيبدأ من 1، وبيزيد 1 مع كل ملف تطبيق جديد
+function appRelease(n){ return n - 1; }
 function checkApp(){
   var a = window.Android;
   if (!a || !a.apkVersion || a.apkVersion() >= APK_LATEST || document.getElementById("update")) return;
   var d = document.createElement("div");
   d.id = "update";
-  d.innerHTML = '<div role="alertdialog" aria-modal="true"><i>🔄</i><h2>فيه إصدار جديد</h2><p>لازم تنزّل الإصدار الجديد عشان تكمل.<br>دوس تحديث، ولما التنزيل يخلص افتحه ودوس تثبيت.<br>بياناتك محفوظة ومش هتتمسح.</p><button class="btn gold">تحديث</button></div>';
+  d.innerHTML = '<div role="alertdialog" aria-modal="true"><i>🔄</i><h2>فيه إصدار جديد</h2><p>لازم تنزّل الإصدار الجديد عشان تكمل.<br>دوس تحديث، ولما التنزيل يخلص افتحه ودوس تثبيت.<br>بياناتك محفوظة ومش هتتمسح.</p><small>الإصدار ' + appRelease(APK_LATEST) + '</small><button class="btn gold">تحديث</button></div>';
   d.querySelector("button").onclick = function(){ window.Android.openDownload(); };
   document.body.appendChild(d);
 }
