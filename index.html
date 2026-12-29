@@ -487,7 +487,7 @@ button:active,button.pressed{scale:.9;filter:brightness(.82);transition-duration
 <script>
 "use strict";
 var KEY = "ishraf_v1";
-var VERSION = 51; // زوّده مع كل تحديث
+var VERSION = 52; // زوّده مع كل تحديث
 var OWNKEY = "ishraf_owner_v1";
 var STAGES = [["bus","ركوب الباص من مصر"],["eg","مطار القاهرة (الذهاب)"],["sa","مطار السعودية (الذهاب)"],["hotel","فندق السعودية"],["haram","مكان التجمع في الحرم"],["mazarat","مزارات مكة"],["nabawi","المسجد النبوي"],["rawda","الروضة الشريفة"],["sa_back","مطار السعودية (العودة)"],["eg_back","مطار القاهرة (العودة)"]];
 var ROOMS = {4:"رباعي", 3:"ثلاثي", 2:"ثنائي", 1:"فردي"};
@@ -624,6 +624,8 @@ function cleanPassport(v){
   v = toLatin(v).toUpperCase().replace(/[^ADSE0-9]/g, "").replace(/^[0-9]+/, "");
   return v.charAt(0) + v.slice(1).replace(/\D/g, "").slice(0, 8);
 }
+// للمقارنة: نفس الاسم حتى لو اتكتب بهمزة أو مسافة أو تشكيل مختلف
+function sameKey(v){ return toLatin(v).toLowerCase().replace(/[\u064B-\u065F\u0640\s]/g, "").replace(/[أإآ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي"); }
 function cleanRoom(v){ return toLatin(v).replace(/\D/g, "").slice(0, 5); }
 function letterModal(){
   modal('<b class="center">اختار حرف الجواز</b><div class="grid2" style="direction:ltr">' + ["A","D","S","E"].map(function(l){ return '<button class="btn light" data-a="letter" data-v="' + l + '">' + l + '</button>'; }).join("") + '</div><button class="btn light" data-a="close">إلغاء</button>');
@@ -2221,6 +2223,10 @@ var actions = {
     if (!val("name")) return toast("اكتب اسم العمرة");
     var d = num(val("d")), m = num(val("m")), y = num(val("y"));
     if (d < 1 || d > 31 || m < 1 || m > 12 || y < 1000) return toast("راجع التاريخ");
+    var key = sameKey(val("name")), date = [d, m, y].join("/");
+    var all = db.trips.filter(function(x){ return x.id !== id; }).concat(Object.keys(acc.trips).filter(function(k){ return k !== id; }).map(function(k){ return acc.trips[k].meta || {}; }));
+    if ((!was || sameKey(was.name) !== key || [was.d, was.m, was.y].join("/") !== date) && all.some(function(x){ return sameKey(x.name) === key && [x.d, x.m, x.y].join("/") === date; }))
+      return toast("فيه رحلة بنفس الاسم والتاريخ");
     if (!was && needOnline()) return;
     var t = db.trips.filter(function(x){ return x.id === id; })[0], before = t ? stable(metaOf(t)) : "";
     if (!t){ var co = (trip() && trip().company) || db.company; t = {company:co || undefined, id:uid(), uid:user ? user.uid : db.account, pilgrims:[], checks:{}, stages:defaultStages(), rooms:{makkah:[],madinah:[]}}; db.trips.push(t); }
@@ -2246,7 +2252,11 @@ var actions = {
     if (phone && !/^01\d{9}$/.test(phone)) return toast("رقم التليفون لازم 11 رقم ويبدأ بـ 01");
     if (pass && pass !== ((pilgrim(id) || {}).passport || "") && !/^[ADSE]\d{8}$/.test(pass)) return toast("رقم الجواز: A أو D أو S أو E وبعده 8 أرقام");
     if (pass && t.pilgrims.some(function(x){ return x.id !== id && x.passport === pass; })) return toast("رقم الجواز ده متسجل قبل كده");
-    var p = pilgrim(id), isNew = !p;
+    var name = sameKey(val("name")), old = pilgrim(id);
+    // الاسم المكرر ممنوع، إلا لو الاتنين ليهم رقم جواز ومختلفين (يعني شخصين فعلاً)
+    if ((!old || sameKey(old.name) !== name) && t.pilgrims.some(function(x){ return x.id !== id && sameKey(x.name) === name && !(pass && x.passport && x.passport !== pass); }))
+      return toast("المعتمر ده متسجل قبل كده. لو شخص تاني بنفس الاسم اكتب جواز الاتنين");
+    var p = old, isNew = !p;
     if (isNew) p = {id:uid()};
     var before = stable(p);
     ["name","age","gender","address","phone","go","ret"].forEach(function(k){ p[k] = val(k); });
@@ -3354,6 +3364,18 @@ function forceUpdate(v){
   d.querySelector("button").onclick = function(){ this.disabled = true; this.textContent = "جاري التحديث..."; location.reload(); };
   document.body.appendChild(d);
 }
+// رقم ملف التطبيق المرفوع على الرابط. ميزيدش غير بعد ما الملف الجديد يترفع فعلاً
+var APK_LATEST = 2;
+function checkApp(){
+  var a = window.Android;
+  if (!a || !a.apkVersion || a.apkVersion() >= APK_LATEST || document.getElementById("update")) return;
+  var d = document.createElement("div");
+  d.id = "update";
+  d.innerHTML = '<div role="alertdialog" aria-modal="true"><i>🔄</i><h2>فيه إصدار جديد</h2><p>لازم تنزّل الإصدار الجديد عشان تكمل.<br>دوس تحديث، ولما التنزيل يخلص افتحه ودوس تثبيت.<br>بياناتك محفوظة ومش هتتمسح.</p><button class="btn gold">تحديث</button></div>';
+  d.querySelector("button").onclick = function(){ window.Android.openDownload(); };
+  document.body.appendChild(d);
+}
+checkApp();
 document.addEventListener("visibilitychange", checkUpdate);
 setInterval(checkUpdate, 15 * 60000);
 setTimeout(checkUpdate, 5000);
