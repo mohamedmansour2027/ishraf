@@ -465,6 +465,8 @@ button:active,button.pressed{scale:.9;filter:brightness(.82);transition-duration
 .illtag{display:block;width:fit-content;margin-top:3px;background:#FBE3E1;color:#8C1D14;border-radius:8px;padding:1px 8px;font-size:12px;font-weight:bold}
 .sickbox{border:2px solid #B3261E}.sickbox p{margin:6px 0 2px;line-height:1.8;white-space:pre-wrap;overflow-wrap:anywhere}
 .dark .illtag{background:#4A2C2C;color:#FFB4AB}.dark .ill{border-color:#4A5057}.dark .ill.on{border-color:#B3261E}
+.chips span.sick{box-shadow:inset 0 0 0 2px #B3261E}
+.suprow{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 </style>
 </head>
 <body>
@@ -477,7 +479,7 @@ button:active,button.pressed{scale:.9;filter:brightness(.82);transition-duration
 <script>
 "use strict";
 var KEY = "ishraf_v1";
-var VERSION = 47; // زوّده مع كل تحديث
+var VERSION = 48; // زوّده مع كل تحديث
 var OWNKEY = "ishraf_owner_v1";
 var STAGES = [["bus","ركوب الباص من مصر"],["eg","مطار القاهرة (الذهاب)"],["sa","مطار السعودية (الذهاب)"],["hotel","فندق السعودية"],["haram","مكان التجمع في الحرم"],["mazarat","مزارات مكة"],["nabawi","المسجد النبوي"],["rawda","الروضة الشريفة"],["sa_back","مطار السعودية (العودة)"],["eg_back","مطار القاهرة (العودة)"]];
 var ROOMS = {4:"رباعي", 3:"ثلاثي", 2:"ثنائي", 1:"فردي"};
@@ -850,7 +852,7 @@ function pilgrimList(){
   var info = f === "all" && o === "first" ? "" : '<div class="finfo">' + FILTERS[f][0] + ': ' + list.length + ' · ' + SORTS[o][0] + '</div>';
   if (!list.length) return info + '<div class="card center muted">مفيش معتمرين</div>';
   return info + list.map(function(p){
-    return '<button class="item' + (sick(p) ? " sick" : "") + '" data-a="go" data-v="view/' + p.id + '"><span class="pl"><span class="who">' + avatar(p) + '<span class="txt"><b>' + esc(p.name) + '</b><span class="muted">' + (p.age ? esc(p.age) + ' سنة · ' : '') + esc(p.gender) + (p.address ? ' · ' + esc(p.address) : '') + '</span>' + (sick(p) ? '<span class="illtag">❤️ ' + esc(ills(p).join(" · ") || "ملاحظة صحية") + '</span>' : '') + '</span></span></span></button>';
+    return '<button class="item' + (sick(p) ? " sick" : "") + '" data-a="go" data-v="view/' + p.id + '"><span class="pl"><span class="who">' + avatar(p) + '<span class="txt"><b>' + esc(p.name) + '</b><span class="muted">' + (p.age ? esc(p.age) + ' سنة · ' : '') + esc(p.gender) + (p.address ? ' · ' + esc(p.address) : '') + '</span>' + illTag(p) + '</span></span></span></button>';
   }).join("");
 }
 
@@ -890,6 +892,8 @@ views.view = function(id){
 var ILLS = ["سكر","ضغط","قلب","ربو","كلى","حساسية","كرسي متحرك"];
 function ills(p){ return String(p.ill || "").split("،").filter(Boolean); }
 function sick(p){ return !!(p.ill || p.med); }
+function illTag(p){ return sick(p) ? '<span class="illtag">❤️ ' + esc(ills(p).join(" · ") || "ملاحظة صحية") + '</span>' : ''; }
+function illMark(p){ return sick(p) ? '❤️ ' : ''; }
 function healthFields(p){
   var on = ills(p);
   return '<div class="card health"><b>❤️ الحالة الصحية</b><input type="hidden" id="ill" value="' + esc(on.join("،")) + '"><div class="ills">' +
@@ -957,7 +961,7 @@ views.stages = function(){
       if (now){
         var miss = t.pilgrims.filter(function(p){ return !(t.checks[x.id] || {})[p.id]; });
         body = '<div class="nowbox"><div class="row"><div style="flex:1;min-width:0"><b>' + esc(x.name) + '</b><small>' + (c ? k + ' من ' + c + ' · لسه ' + miss.length : 'مفيش معتمرين لسه') + '</small></div>' + pen(x) + '</div>' +
-          (miss.length ? '<div class="chips">' + miss.slice(0,6).map(function(p){ return '<span>' + esc(p.name.trim().split(/\s+/).slice(0,2).join(" ")) + '</span>'; }).join("") + (miss.length > 6 ? '<span>+' + (miss.length - 6) + '</span>' : '') + '</div>' : '') +
+          (miss.length ? '<div class="chips">' + miss.slice(0,6).map(function(p){ return '<span' + (sick(p) ? ' class="sick"' : '') + '>' + illMark(p) + esc(p.name.trim().split(/\s+/).slice(0,2).join(" ")) + '</span>'; }).join("") + (miss.length > 6 ? '<span>+' + (miss.length - 6) + '</span>' : '') + '</div>' : '') +
           '<button class="btn" data-a="go" data-v="check/' + x.id + '">' + (k ? "كمّل التشيك" : "ابدأ التشيك") + '</button></div>';
       } else body = '<div class="nm">' + esc(x.name) + (!fin && k ? '<small>' + k + ' من ' + c + '</small>' : '') + '</div>' + pen(x);
       return '<div class="' + cls + '" data-id="' + x.id + '" data-a="go" data-v="check/' + x.id + '"><i class="dot">' + (fin ? "✓" : x.no) + '</i>' + body + '</div>';
@@ -976,7 +980,7 @@ views.check = function(sid){
     '<div class="card"><div class="row"><b>موجود ' + n + ' من ' + all + '</b><b class="warn">ناقص ' + (all - n) + '</b></div><div class="bar"><div style="width:' + (all ? n / all * 100 : 0) + '%"></div></div></div>' +
     '<button class="btn light" data-a="missing">' + (ui.missing ? "عرض الكل" : "عرض الناقصين بس") + '</button>' +
     list.map(function(p){
-      return '<button class="item' + (c[p.id] ? " on" : "") + '" data-a="toggle" data-s="' + sid + '" data-v="' + p.id + '"><span class="who">' + avatar(p) + '<span><b>' + esc(p.name) + '</b><br><span class="muted">' + esc(p.phone) + '</span></span></span><span class="' + (c[p.id] ? "ok" : "warn") + '">' + (c[p.id] ? "✓ " + esc(c[p.id]) : "لسه") + '</span></button>';
+      return '<button class="item' + (c[p.id] ? " on" : "") + (sick(p) ? " sick" : "") + '" data-a="toggle" data-s="' + sid + '" data-v="' + p.id + '"><span class="who">' + avatar(p) + '<span><b>' + esc(p.name) + '</b><br><span class="muted">' + esc(p.phone) + '</span>' + illTag(p) + '</span></span><span class="' + (c[p.id] ? "ok" : "warn") + '">' + (c[p.id] ? "✓ " + esc(c[p.id]) : "لسه") + '</span></button>';
     }).join("") +
     (complete(t, sid) ? '<div class="card center ok">✅ المحطة دي خلصت</div>' + (curStage(t)[0] !== sid && !complete(t, curStage(t)[0]) ? '<button class="btn" data-a="go" data-v="check/' + curStage(t)[0] + '">المحطة الجاية: ' + esc(curStage(t)[1]) + '</button>' : '') : '') +
     '<button class="btn red" data-a="reset" data-v="' + sid + '">تصفير المحطة دي</button>' +
@@ -990,7 +994,7 @@ function roomSearch(){
   var found = trip().pilgrims.filter(function(p){ return plain(p.name).indexOf(q) > -1 || (p.phone || "").indexOf(q) > -1; });
   if (!found.length) return '<div class="card center muted">مفيش حد بالاسم ده</div>';
   return found.slice(0, 15).map(function(p){
-    return '<div class="card"><span class="who">' + avatar(p, "sm") + '<b>' + esc(p.name) + '</b></span><div class="grid2" style="margin-top:8px">' +
+    return '<div class="card"><span class="who">' + avatar(p, "sm") + '<span><b>' + esc(p.name) + '</b>' + illTag(p) + '</span></span><div class="grid2" style="margin-top:8px">' +
       Object.keys(CITIES).map(function(c){ var r = roomOf(c, p.id);
         return '<button class="rbox" data-a="move" data-v="' + p.id + '|' + c + '"><small>' + CITIES[c] + '</small><b>' + (r ? esc(r.no) : "—") + '</b><small>' + (r ? "نقل / تبديل" : "تسكين") + '</small></button>';
       }).join("") + '</div></div>';
@@ -1006,10 +1010,10 @@ views.rooms = function(){
   var t = trip(), city = ui.city, free = freeList(city);
   return head("التسكين", "رباعي · ثلاثي · ثنائي · فردي") + '<main><input id="rq" value="' + esc(ui.rq || "") + '" placeholder="🔍 دوّر على معتمر" autocomplete="off"><div id="rlist" style="display:flex;flex-direction:column;gap:8px">' + roomSearch() + '</div><div class="grid2">' +
     Object.keys(CITIES).map(function(c){ return '<button class="btn' + (c === city ? "" : " light") + '" data-a="city" data-v="' + c + '">' + CITIES[c] + '</button>'; }).join("") + '</div>' +
-    '<div class="card ' + (free.length ? "warn" : "ok") + '">' + (free.length ? free.length + ' لسه من غير غرفة:<div class="chips">' + free.map(function(p){ return '<span>' + esc(p.name) + avatar(p, "sm") + '</span>'; }).join("") + '</div>' : "كل المعتمرين متسكنين") + '</div>' +
+    '<div class="card ' + (free.length ? "warn" : "ok") + '">' + (free.length ? free.length + ' لسه من غير غرفة:<div class="chips">' + free.map(function(p){ return '<span' + (sick(p) ? ' class="sick"' : '') + '>' + illMark(p) + esc(p.name) + avatar(p, "sm") + '</span>'; }).join("") + '</div>' : "كل المعتمرين متسكنين") + '</div>' +
     t.rooms[city].map(function(r){
       return '<div class="card"><div class="row"><b>غرفة ' + esc(r.no) + ' · ' + ROOMS[r.cap] + '</b><b>' + r.ids.length + ' من ' + r.cap + '</b></div>' +
-        r.ids.map(function(i){ var p = pilgrim(i); return '<div class="row" style="margin-top:8px"><span class="who">' + avatar(p, "sm") + '<span>' + esc(p.name) + '</span></span><span style="display:flex;gap:6px">' + iconBtn("swap", "نقل أو تبديل", "move", i + "|" + city) + iconBtn("out", "إخراج", "out", i, "", ' data-r="' + r.id + '"') + '</span></div>'; }).join("") +
+        r.ids.map(function(i){ var p = pilgrim(i); return '<div class="row" style="margin-top:8px"><span class="who">' + avatar(p, "sm") + '<span>' + esc(p.name) + illTag(p) + '</span></span><span style="display:flex;gap:6px">' + iconBtn("swap", "نقل أو تبديل", "move", i + "|" + city) + iconBtn("out", "إخراج", "out", i, "", ' data-r="' + r.id + '"') + '</span></div>'; }).join("") +
         '<div class="grid2" style="margin-top:10px">' + (r.ids.length < r.cap ? '<button class="small" data-a="choose" data-v="' + r.id + '">+ إضافة (' + (r.cap - r.ids.length) + ' فاضي)</button>' : '<span class="ok center">كاملة</span>') +
         '<span class="center">' + iconBtn("trash", "مسح الغرفة", "delRoom", r.id, "red") + '</span></div></div>';
     }).join("") +
@@ -1114,24 +1118,73 @@ var cmpActions = {
 
 views.team = function(){
   var t = trip(), sups = t.sups || {}, members = t.members || [], rows = "";
-  function row(name, sub, on){
-    return '<div class="card row"><span class="who">' + avatar({name:name}) + '<span><b>' + esc(name) + '</b><br><span class="muted">' + esc(sub) + '</span></span></span>' +
+  function row(name, sub, on, uid){
+    return '<div class="card row' + (uid ? ' suprow" data-sup="' + uid : '') + '"><span class="who">' + avatar({name:name}) + '<span><b>' + esc(name) + '</b><br><span class="muted">' + esc(sub) + '</span></span></span>' +
       (on === undefined ? '' : '<span class="pres' + (on ? " on" : "") + '">' + (on ? "أونلاين" : "أوفلاين") + '</span>') + '</div>';
   }
   var me = user ? user.uid : null;
   if (!t.cloud) rows += row(db.supervisor || "المشرف", "أنا · على التطبيق");
   var missing = 0;
   if (t.cloud) members.forEach(function(uid){
-    var x = sups[uid];
+    var x = sups[uid], pick = acc.owner && uid !== me ? uid : "";
     if (uid === me) rows += row(db.supervisor || (x && x.name) || "المشرف", "أنا · على التطبيق", navigator.onLine !== false);
-    else if (x) rows += row(x.name, "على التطبيق", isOnline(uid));
-    else if (acc.owner && (acc.users[uid] || {}).name) rows += row(acc.users[uid].name, "على التطبيق", isOnline(uid));
+    else if (x) rows += row(x.name, "على التطبيق", isOnline(uid), pick);
+    else if (acc.owner && (acc.users[uid] || {}).name) rows += row(acc.users[uid].name, "على التطبيق", isOnline(uid), pick);
+    else if (pick) rows += row((acc.users[uid] || {}).email || "مشرف من غير اسم", "على الرحلة", isOnline(uid), pick);
     else missing++;
   });
+  if (acc.owner && t.cloud && members.length > 1) rows += '<div class="muted center">دوس مطوّلاً على المشرف عشان تخرجه من الرحلة أو تعمله بلوك</div>';
+  var bans = t.banned || {};
+  if (acc.owner && Object.keys(bans).length) rows += '<div class="card"><b>⛔ ممنوعين من الرحلة دي</b>' + Object.keys(bans).map(function(u){
+    return '<div class="row" style="margin-top:8px"><span>' + esc(bans[u]) + '</span><button class="small" data-a="supUnban" data-v="' + u + '">فك البلوك</button></div>';
+  }).join("") + '</div>';
   return head("المشرفين", t.name, "staff") + '<main>' + rows +
     (missing ? '<div class="card muted">فيه ' + missing + ' مشرف في الرحلة اسمه لسه ماظهرش. هيظهر لما يفتح النسخة الجديدة والنت شغال.</div>' : '') +
     (t.cloud && t.code ? codeCard(t) : '<button class="btn" data-a="go" data-v="sync">مشاركة الرحلة مع مشرف تاني</button>') + '</main>' + nav("home");
 };
+
+function supName(uid){ var t = trip(), x = (t.sups || {})[uid] || {}, u = acc.users[uid] || {}; return x.name || u.name || u.email || "مشرف"; }
+// ban: يتشال ومايقدرش يدخل تاني حتى لو معاه الكود
+function kickSup(uid, ban){
+  var t = trip();
+  if (!acc.owner || !t || !t.cloud || uid === user.uid) return;
+  var name = supName(uid);
+  ask(ban ? "تعمل بلوك لـ " + name + " من الرحلة دي؟ هيخرج منها ومش هيعرف يدخلها تاني" : "تخرج " + name + " من الرحلة؟ يقدر يرجع لو معاه الكود", function(){
+    closeModal();
+    if (needOnline()) return;
+    var up = {members:firebase.firestore.FieldValue.arrayRemove(uid)};
+    if (ban){ up.banned = Object.assign({}, t.banned); up.banned[uid] = name; }
+    tripRef(t.id).update(up).then(function(){ note((ban ? "عمل بلوك للمشرف " : "خرّج المشرف ") + name, t.id); toast(ban ? "اتعمله بلوك من الرحلة" : "خرج من الرحلة"); })["catch"](syncError);
+  });
+}
+var supActions = {
+  supKick: function(uid){ kickSup(uid, false); },
+  supBan: function(uid){ kickSup(uid, true); },
+  supUnban: function(uid){
+    var t = trip();
+    if (!acc.owner || needOnline()) return;
+    var bans = Object.assign({}, t.banned); delete bans[uid];
+    tripRef(t.id).update({banned:bans}).then(function(){ toast("البلوك اتفك. يقدر يدخل بالكود"); })["catch"](syncError);
+  }
+};
+var supHold = null, supHeld = false;
+function endSupHold(){ if (supHold){ clearTimeout(supHold.timer); supHold = null; } }
+document.addEventListener("pointerdown", function(e){
+  supHeld = false; endSupHold();
+  var row = e.target.closest && e.target.closest("[data-sup]");
+  if (!row) return;
+  var uid = row.getAttribute("data-sup");
+  supHold = {x:e.clientX, y:e.clientY, timer:setTimeout(function(){
+    supHold = null; supHeld = true; noClick = Date.now();
+    try { if (navigator.vibrate) navigator.vibrate(40); } catch(x){}
+    modal('<b class="center">' + esc(supName(uid)) + '</b><button class="btn" data-a="supKick" data-v="' + uid + '">إخراج من الرحلة</button><button class="btn red" data-a="supBan" data-v="' + uid + '">⛔ بلوك من الرحلة</button><button class="btn light" data-a="close">إلغاء</button>');
+  }, 500)};
+});
+document.addEventListener("pointermove", function(e){ if (supHold && (Math.abs(e.clientX - supHold.x) > 10 || Math.abs(e.clientY - supHold.y) > 10)) endSupHold(); });
+// الدوسة اللي بتيجي بعد ما الصباع يترفع متضغطش على حاجة
+document.addEventListener("pointerup", function(){ endSupHold(); if (supHeld){ supHeld = false; noClick = Date.now(); } });
+document.addEventListener("pointercancel", endSupHold);
+document.addEventListener("contextmenu", function(e){ if (e.target.closest("[data-sup]")) e.preventDefault(); });
 
 function copyText(text){
   var a = document.createElement("textarea"); a.value = text; a.setAttribute("readonly", ""); a.style.cssText = "position:fixed;opacity:0";
@@ -1397,6 +1450,7 @@ function startSync(){
       }
       t.uid = user.uid; t.owner = data.owner; if (t.code !== data.code) added = true; t.code = data.code;
       if (stable(t.members || []) !== stable(data.members || [])){ t.members = data.members; added = true; }
+      if (stable(t.banned || {}) !== stable(data.banned || {})){ t.banned = data.banned || {}; added = true; }
       if (!subs[id] && !(d.metadata && d.metadata.hasPendingWrites)) watchItems(id);
       if (subs[id]) subs[id].meta = data.meta;
     });
@@ -2022,7 +2076,7 @@ var cloudActions = {
       return tripRef(id).update({members:firebase.firestore.FieldValue.arrayUnion(user.uid), joinCode:code + ":" + user.uid}).then(function(){
         db.current = id; persist(); note("انضم للرحلة", id); toast("انضميت للرحلة"); go("home");
       });
-    })["catch"](function(e){ toast(e.code === "permission-denied" ? "إنت في الرحلة دي بالفعل أو الكود اتلغى" : (e.code || e.message)); });
+    })["catch"](function(e){ toast(e.code === "permission-denied" ? "إنت في الرحلة دي بالفعل، أو الكود اتلغى، أو مش مسموحلك تدخلها" : (e.code || e.message)); });
   }
 };
 
@@ -2229,7 +2283,7 @@ var actions = {
       (trip().rooms[city].filter(function(r){ return r !== cur; }).map(function(r){
         return '<div class="card" style="flex:none;border:1px solid #DDE3E0"><div class="row"><b>غرفة ' + esc(r.no) + '</b><span class="muted">' + ROOMS[r.cap] + ' · ' + r.ids.length + ' من ' + r.cap + '</span></div>' +
           (r.ids.length < r.cap ? '<button class="btn" style="margin-top:8px" data-a="moveTo" data-v="' + v + '|' + r.id + '">' + (cur ? "انقله هنا" : "سكّنه هنا") + '</button>' : '') +
-          r.ids.map(function(i){ var o = pilgrim(i); return '<div class="row" style="margin-top:8px"><span class="who">' + avatar(o, "sm", true) + '<span>' + esc(o.name) + '</span></span><button class="small" data-a="swapWith" data-v="' + v + '|' + i + '">' + (cur ? "بدّل معاه" : "ياخد مكانه") + '</button></div>'; }).join("") + '</div>';
+          r.ids.map(function(i){ var o = pilgrim(i); return '<div class="row" style="margin-top:8px"><span class="who">' + avatar(o, "sm", true) + '<span>' + esc(o.name) + illTag(o) + '</span></span><button class="small" data-a="swapWith" data-v="' + v + '|' + i + '">' + (cur ? "بدّل معاه" : "ياخد مكانه") + '</button></div>'; }).join("") + '</div>';
       }).join("") || '<div class="muted">مفيش غرف تانية. ضيف غرفة من صفحة التسكين.</div>') +
       (cur ? '<button class="btn red" data-a="leave" data-v="' + v + '">إخراج من الغرفة</button>' : ''));
   },
@@ -2274,7 +2328,7 @@ var actions = {
     var r = trip().rooms[ui.city].filter(function(x){ return x.id === rid; })[0];
     var list = freeList(ui.city);
     modal('<div class="row"><b>غرفة ' + esc(r.no) + '</b><button class="ib" data-a="close" aria-label="قفل">✕</button></div>' + (list.length ? list.map(function(p){
-      return '<button class="btn light" data-a="put" data-r="' + rid + '" data-v="' + p.id + '" style="display:flex;align-items:center;gap:10px;flex:none;padding:6px 10px">' + avatar(p, "sm", true) + esc(p.name) + ' · ' + esc(p.gender) + '</button>';
+      return '<button class="btn light" data-a="put" data-r="' + rid + '" data-v="' + p.id + '" style="display:flex;align-items:center;gap:10px;flex:none;padding:6px 10px">' + avatar(p, "sm", true) + illMark(p) + esc(p.name) + ' · ' + esc(p.gender) + '</button>';
     }).join("") : '<div class="muted" data-chooser data-r="' + rid + '">مفيش حد من غير غرفة</div>'));
   },
   put: function(id, el){
@@ -3166,7 +3220,7 @@ views.tips = function(){
 };
 var tipActions = { tipTab: function(v){ ui.tip = ui.tip === +v ? null : +v; render(); } };
 
-Object.assign(actions, healthActions, setActions, tipActions, sosActions, bkActions, cloudActions, ownerActions, chatActions, cmpActions);
+Object.assign(actions, supActions, healthActions, setActions, tipActions, sosActions, bkActions, cloudActions, ownerActions, chatActions, cmpActions);
 load();
 if (!flag(SEENKEY) && db.trips.some(function(t){ return t.cloud; })) flag(SEENKEY, String(Date.now()));
 // التطبيق يبدأ من الرئيسية دايماً، حتى لو الأيقونة محفوظة على صفحة تانية
@@ -3220,7 +3274,7 @@ setTimeout(function(){ var b = document.getElementById("bootwrap"); if (b) b.rem
 // الأيفون محتاج السطر ده عشان حركة الضغط تشتغل
 document.addEventListener("touchstart", function(){}, {passive:true});
 // رسالة بتظهر مرة واحدة بعد كل تحديث مهم (غيّر الرقم والنص)
-var NEWS = {id:"20", text:"جديد: سجّل أمراض المعتمر وملاحظاته الصحية ❤️ من صفحة المعتمر"};
+var NEWS = {id:"21", text:"جديد: علامة ❤️ لأصحاب الأمراض بقت في التشيك والتسكين"};
 if (flag("ishraf_news_v1") !== NEWS.id){
   modal('<b class="center">🔔 ' + esc(NEWS.text) + '</b><button class="btn" data-a="newsOk">تمام</button>');
 }
