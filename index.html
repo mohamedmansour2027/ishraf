@@ -194,6 +194,8 @@ nav{padding-bottom:max(0px, calc(env(safe-area-inset-bottom) - 12px))}
 header h1,.hero h1,.time .dt b{color:#F3D99A}
 /* آيفون: لون الشريط فوق بياخده من العنصر الثابت ولون الخلفية، زي باقي الصفحات */
 .hero{position:sticky;top:0;z-index:0;background-color:#14503C}
+/* من المتصفح الشاشة أقصر وبيحصل سكرول، فالأعلى بيطلع مع الصفحة بدل ما الكروت تركب فوقه */
+.inbrowser .hero{position:relative}
 body.home{background-color:#14503C}
 .home{background:#F3F5F4}
 /* كل الصفحات: لون الشريط اللي فوق أخضر من غير تلاشي، والمحتوى خلفيته فاتحة */
@@ -488,7 +490,7 @@ button:active,button.pressed{scale:.9;filter:brightness(.82);transition-duration
 <script>
 "use strict";
 var KEY = "ishraf_v1";
-var VERSION = 54; // زوّده مع كل تحديث
+var VERSION = 55; // زوّده مع كل تحديث
 var OWNKEY = "ishraf_owner_v1";
 var STAGES = [["bus","ركوب الباص من مصر"],["eg","مطار القاهرة (الذهاب)"],["sa","مطار السعودية (الذهاب)"],["hotel","فندق السعودية"],["haram","مكان التجمع في الحرم"],["mazarat","مزارات مكة"],["nabawi","المسجد النبوي"],["rawda","الروضة الشريفة"],["sa_back","مطار السعودية (العودة)"],["eg_back","مطار القاهرة (العودة)"]];
 var ROOMS = {4:"رباعي", 3:"ثلاثي", 2:"ثنائي", 1:"فردي"};
@@ -3385,6 +3387,7 @@ document.addEventListener("visibilitychange", checkUpdate);
 setInterval(checkUpdate, 15 * 60000);
 setTimeout(checkUpdate, 5000);
 setTimeout(function(){ var b = document.getElementById("bootwrap"); if (b) b.remove(); }, 2000);
+if (!window.Android && !navigator.standalone && !(window.matchMedia && matchMedia("(display-mode: standalone)").matches)) document.documentElement.classList.add("inbrowser");
 // الأيفون محتاج السطر ده عشان حركة الضغط تشتغل
 document.addEventListener("touchstart", function(){}, {passive:true});
 // رسالة بتظهر مرة واحدة بعد كل تحديث مهم (غيّر الرقم والنص)
