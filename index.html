@@ -79,6 +79,11 @@ header .av{border:2px solid #fff}
 .pres:before{content:"";display:inline-block;width:10px;height:10px;border-radius:50%;background:#A9B2AE;margin-left:6px}
 .pres.on{color:#1E8E5A}
 .pres.on:before{background:#24B36B}
+.acf summary,.foldbtn{display:flex;align-items:center;gap:8px;width:100%;box-sizing:border-box;margin-top:6px;padding:10px 12px;border:0;border-radius:10px;background:#EEF2F0;color:inherit;font:inherit;font-size:14px;font-weight:bold;text-align:right;cursor:pointer;list-style:none}
+.acf summary::-webkit-details-marker{display:none}
+.acf summary:after,.foldbtn:after{content:"‹";margin-inline-start:auto;font-size:20px;line-height:1;opacity:.55}
+.acf summary:after{content:"⌄";transform:none;font-size:16px}.acf[open] summary:after{content:"⌃"}
+.dark .acf summary,.dark .foldbtn{background:#353A40}
 .dev{background:#F3F5F4;border-radius:10px;padding:8px 10px;margin-top:6px;font-size:13px;line-height:1.7}
 .who{display:flex;align-items:center;gap:10px;min-width:0}
 .zoom{width:100%;border-radius:12px}
@@ -495,7 +500,7 @@ button:active,button.pressed{scale:.9;filter:brightness(.82);transition-duration
 <script>
 "use strict";
 var KEY = "ishraf_v1";
-var VERSION = 56; // زوّده مع كل تحديث
+var VERSION = 57; // زوّده مع كل تحديث
 var OWNKEY = "ishraf_owner_v1";
 var STAGES = [["bus","ركوب الباص من مصر"],["eg","مطار القاهرة (الذهاب)"],["sa","مطار السعودية (الذهاب)"],["hotel","فندق السعودية"],["haram","مكان التجمع في الحرم"],["mazarat","مزارات مكة"],["nabawi","المسجد النبوي"],["rawda","الروضة الشريفة"],["sa_back","مطار السعودية (العودة)"],["eg_back","مطار القاهرة (العودة)"]];
 var ROOMS = {4:"رباعي", 3:"ثلاثي", 2:"ثنائي", 1:"فردي"};
@@ -1921,10 +1926,16 @@ function newAccForm(){
       '<button class="small" style="margin-top:8px" data-a="suggestPass">🔄 اقترح باسورد تاني</button>' +
       '<button class="btn" style="margin-top:8px" data-a="makeAccount">إضافة الحساب</button></div>');
 }
+var openFolds = {};
+function fold(uid, key, title, body){
+  var k = uid + "|" + key;
+  return '<details class="acf" data-fold="' + k + '"' + (openFolds[k] ? " open" : "") + '><summary>' + title + '</summary><div>' + body + '</div></details>';
+}
+document.addEventListener("toggle", function(e){ var k = e.target.getAttribute && e.target.getAttribute("data-fold"); if (k) openFolds[k] = e.target.open; }, true);
 function permBtns(id){
   var p = person(id).perms || {};
   function b(k, label){ return '<button class="small" data-a="perm" data-v="' + id + '|' + k + '" aria-pressed="' + !!p[k] + '" style="display:block;width:100%;margin-top:6px;text-align:right">' + (p[k] ? "✅ " : "⬜ ") + label + '</button>'; }
-  return '<div class="dev"><b>الصلاحيات</b>' + b("trip", "يضيف رحلة عمرة") + b("acct", "يضيف مشرف جديد") + '</div>';
+  return fold(id, "perm", "🛡️ الصلاحيات", b("trip", "يضيف رحلة عمرة") + b("acct", "يضيف مشرف جديد"));
 }
 function tripCodes(){
   function made(id){ return acc.trips[id].owner === user.uid; }
@@ -1959,11 +1970,11 @@ views.accounts = function(part){
         (d.host ? '<br><span class="muted">من: <bdi>' + esc(d.host) + '</bdi></span>' : '') + '<br><span class="muted">آخر ظهور: ' + when(d.at) + '</span></div>';
     }).join("");
     return '<div class="card"><b>' + esc(x.name || x.email || "حساب من غير بيانات") + '</b><div class="muted">' + esc(x.email) + '</div>' +
-      '<button class="small" data-a="editName" data-v="' + id + '">✏️ ' + (x.name ? "تعديل الاسم" : "اكتب اسمه") + '</button>' +
       '<div class="' + (my.length ? "ok" : "warn") + '">' + (my.length ? "✓ مشرف في رحلتك: " + esc(names(my)) : "✗ مش في أي رحلة عندك") + '</div>' +
       (other.length ? '<div class="muted">في رحلة تانية: ' + esc(names(other)) + '</div>' : '') +
-      (list || '<div class="muted">لسه مفتحش النسخة الجديدة</div>') +
-      (acc.secrets[id] ? '<div class="dev">🔑 الباسورد: <bdi><b>' + esc(acc.secrets[id].pass) + '</b></bdi><br><button class="small" data-a="copyLogin" data-v="' + id + '">نسخ الإيميل والباسورد</button></div>'
+      '<button class="foldbtn" data-a="editName" data-v="' + id + '">✏️ ' + (x.name ? "تعديل الاسم" : "اكتب اسمه") + '</button>' +
+      fold(id, "dev", "📱 الجهاز والمكان", list || '<div class="muted">لسه مفتحش النسخة الجديدة</div>') +
+      fold(id, "pass", "🔑 الباسورد والنسخ", acc.secrets[id] ? '<div class="dev">الباسورد: <bdi><b>' + esc(acc.secrets[id].pass) + '</b></bdi><br><button class="small" data-a="copyLogin" data-v="' + id + '">نسخ الإيميل والباسورد</button></div>'
         : '<div class="dev">الباسورد مش محفوظ (حساب اتعمل قبل كده)<br><button class="small" data-a="resetPass" data-v="' + id + '">ابعتله رابط تغيير الباسورد</button></div>') +
       (x.approved && !acc.blocked[id] ? permBtns(id) : '') +
       '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(90px,1fr));gap:8px;margin-top:8px">' + buttons + '</div></div>';
