@@ -194,8 +194,13 @@ nav{padding-bottom:max(0px, calc(env(safe-area-inset-bottom) - 12px))}
 header h1,.hero h1,.time .dt b{color:#F3D99A}
 /* آيفون: لون الشريط فوق بياخده من العنصر الثابت ولون الخلفية، زي باقي الصفحات */
 .hero{position:sticky;top:0;z-index:0;background-color:#14503C}
-/* من المتصفح الشاشة أقصر وبيحصل سكرول، فالأعلى بيطلع مع الصفحة بدل ما الكروت تركب فوقه */
+/* من المتصفح: الرئيسية على قد الجزء الظاهر بالظبط، من غير سكرول ولا فراغ.
+   بعض المتصفحات بتحسب 100dvh أطول من الظاهر، فبنثبّت الصفحة على الأربع حواف */
+.inbrowser .home{position:fixed;top:0;left:0;right:0;bottom:0;height:auto;min-height:0;overflow-y:auto}
 .inbrowser .hero{position:relative}
+.inbrowser .hbody{justify-content:space-between}
+.inbrowser body.home{overflow:hidden}
+@media (max-height:620px){.inbrowser .hero{padding-top:4px;padding-bottom:30px}.inbrowser .time{margin-top:0}.inbrowser .hbody{gap:5px;padding-bottom:4px}.inbrowser .trip{padding-top:6px;padding-bottom:6px}.inbrowser .strip{padding:3px 0}.inbrowser .tile{padding:3px 2px;gap:2px}.inbrowser .tile i{width:28px;height:28px}.inbrowser .jr{padding-top:6px;padding-bottom:6px}}
 body.home{background-color:#14503C}
 .home{background:#F3F5F4}
 /* كل الصفحات: لون الشريط اللي فوق أخضر من غير تلاشي، والمحتوى خلفيته فاتحة */
@@ -490,7 +495,7 @@ button:active,button.pressed{scale:.9;filter:brightness(.82);transition-duration
 <script>
 "use strict";
 var KEY = "ishraf_v1";
-var VERSION = 55; // زوّده مع كل تحديث
+var VERSION = 56; // زوّده مع كل تحديث
 var OWNKEY = "ishraf_owner_v1";
 var STAGES = [["bus","ركوب الباص من مصر"],["eg","مطار القاهرة (الذهاب)"],["sa","مطار السعودية (الذهاب)"],["hotel","فندق السعودية"],["haram","مكان التجمع في الحرم"],["mazarat","مزارات مكة"],["nabawi","المسجد النبوي"],["rawda","الروضة الشريفة"],["sa_back","مطار السعودية (العودة)"],["eg_back","مطار القاهرة (العودة)"]];
 var ROOMS = {4:"رباعي", 3:"ثلاثي", 2:"ثنائي", 1:"فردي"};
