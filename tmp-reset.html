@@ -1,0 +1,61 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>مسح بيانات التطبيق</title>
+<style>body{margin:0;padding:20px;font-family:sans-serif;background:#F2F5F4;color:#14201B}main{max-width:380px;margin:auto;display:flex;flex-direction:column;gap:10px}
+h2{color:#B3261E;text-align:center;margin:6px 0}input,button{font:inherit;font-size:16px;padding:12px;border-radius:12px;border:1px solid #C3CDC8;width:100%;box-sizing:border-box}
+button{background:#14503C;color:#fff;border:0;font-weight:bold}button.red{background:#B3261E}button:disabled{opacity:.4}.note{background:#fff;border-radius:12px;padding:12px;line-height:1.9}#msg{text-align:center;font-weight:bold;line-height:1.8}[hidden]{display:none!important}</style></head><body><main>
+<h2>مسح كل بيانات التطبيق</h2>
+<form id="login" hidden><main><input id="email" type="email" placeholder="إيميل صاحب التطبيق" autocomplete="username"><input id="pass" type="password" placeholder="الباسورد" autocomplete="current-password"><button>دخول</button></main></form>
+<div id="work" hidden><main>
+<div class="note"><b>هيتمسح:</b> كل الرحلات بالمعتمرين والتسكين والتشيك والشات والصور والأكواد والشكاوى.<br><b>هيفضل:</b> الحسابات والباسوردات والصلاحيات والبلوك.<br>⚠️ خد نسخة احتياطية من التطبيق الأول. المسح مالوش رجوع من غيرها.</div>
+<div id="count" class="note"></div>
+<input id="word" placeholder="اكتب كلمة: امسح" autocomplete="off"><button id="go" class="red" disabled>امسح كل البيانات</button></main></div>
+<div id="msg">جاري التحميل...</div></main>
+<script src="https://www.gstatic.com/firebasejs/13.5.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/13.5.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore-compat.js"></script>
+<script>
+firebase.initializeApp({apiKey:"AIzaSyCgVvEPZx_bCrn_pzI-fue8HMrLTA_HK6g", authDomain:"eshraf-f8915.firebaseapp.com", projectId:"eshraf-f8915", appId:"1:987714465471:web:329614f8586b632142600a"});
+var auth = firebase.auth(), fs = firebase.firestore(), SERVER = {source:"server"};
+function $(i){ return document.getElementById(i); }
+function say(t){ $("msg").textContent = t; }
+function fail(e){ say("ماتمش: " + (e && e.code === "permission-denied" ? "الحساب ده مش مسموحله" : (e && e.message) || "جرب تاني")); $("go").disabled = false; }
+function wipe(ref){
+  return ref.get(SERVER).then(function(q){
+    var docs = q.docs, jobs = [], i;
+    for (i = 0; i < docs.length; i += 20) jobs.push(docs.slice(i, i + 20));
+    return jobs.reduce(function(chain, part){ return chain.then(function(){ return Promise.all(part.map(function(d){ return d.ref["delete"](); })); }); }, Promise.resolve());
+  });
+}
+function count(){
+  return fs.collection("trips").get(SERVER).then(function(q){
+    $("count").textContent = "الرحلات الموجودة دلوقتي: " + q.docs.length + (q.docs.length ? " (" + q.docs.map(function(d){ return (d.data().meta || {}).name || d.id; }).join("، ") + ")" : "");
+  });
+}
+$("word").oninput = function(){ $("go").disabled = this.value.trim() !== "امسح"; };
+$("go").onclick = function(){
+  if (!confirm("متأكد؟ كل بيانات الرحلات هتتمسح من عند كل المشرفين")) return;
+  $("go").disabled = true; say("جاري المسح... متقفلش الصفحة");
+  fs.collection("trips").get(SERVER).then(function(q){
+    return q.docs.reduce(function(chain, d){
+      return chain.then(function(){
+        return ["items","chat","pics","complaints"].reduce(function(c, n){ return c.then(function(){ return wipe(d.ref.collection(n)); }); }, Promise.resolve())
+          .then(function(){ return d.ref["delete"](); });
+      });
+    }, Promise.resolve());
+  }).then(function(){ return wipe(fs.collection("codes")); })
+    .then(function(){ return wipe(fs.collection("feedback")); })
+    .then(count).then(function(){ $("word").value = ""; say("اتمسح كل حاجة ✅ الحسابات زي ما هي"); })["catch"](fail);
+};
+$("login").onsubmit = function(e){
+  e.preventDefault(); say("جاري الدخول...");
+  auth.signInWithEmailAndPassword($("email").value.trim(), $("pass").value)["catch"](function(){ say("الإيميل أو الباسورد غلط"); });
+};
+auth.onAuthStateChanged(function(u){
+  $("login").hidden = !!u; $("work").hidden = true;
+  if (!u) return say("ادخل بحساب صاحب التطبيق");
+  say("جاري التأكد...");
+  // الملف ده صاحب التطبيق بس اللي يقدر يقراه
+  fs.collection("owner").doc("check").get(SERVER).then(count).then(function(){ $("work").hidden = false; say(""); })
+    ["catch"](function(e){ fail(e); auth.signOut(); });
+});
+</script></body></html>
